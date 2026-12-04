@@ -13,6 +13,9 @@ const state = {
   notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false }),
   authEnabled: false,
   authMode: 'signin',
+  activeTab: ['inventory', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
+    ? localStorage.getItem('pantrypal-active-tab')
+    : 'inventory',
   session: readSession()
 };
 
@@ -59,6 +62,9 @@ const elements = {
   shoppingList: document.querySelector('#shopping-list'),
   shoppingEmpty: document.querySelector('#shopping-empty'),
   shoppingCount: document.querySelector('#shopping-count'),
+  shoppingTabCount: document.querySelector('#shopping-tab-count'),
+  appTabs: [...document.querySelectorAll('[data-app-tab]')],
+  appPanels: [...document.querySelectorAll('.app-tab-panel')],
   notificationDialog: document.querySelector('#notification-dialog'),
   notificationForm: document.querySelector('#notification-form'),
   notificationDays: document.querySelector('#notification-days'),
@@ -541,7 +547,27 @@ function renderShopping() {
       <button type="button" data-shopping-delete="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.name)}">×</button>
     </div>`).join('');
   elements.shoppingEmpty.hidden = state.shopping.length > 0;
-  elements.shoppingCount.textContent = state.shopping.filter((item) => !item.done).length;
+  const remaining = state.shopping.filter((item) => !item.done).length;
+  elements.shoppingCount.textContent = remaining;
+  elements.shoppingTabCount.textContent = remaining;
+  elements.shoppingTabCount.hidden = remaining === 0;
+}
+
+function selectAppTab(tabName, { focus = false } = {}) {
+  const selected = elements.appTabs.find((tab) => tab.dataset.appTab === tabName) || elements.appTabs[0];
+  if (!selected) return;
+  state.activeTab = selected.dataset.appTab;
+  localStorage.setItem('pantrypal-active-tab', state.activeTab);
+  elements.appTabs.forEach((tab) => {
+    const active = tab === selected;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  elements.appPanels.forEach((panel) => {
+    panel.hidden = panel.id !== selected.getAttribute('aria-controls');
+  });
+  if (focus) selected.focus();
 }
 
 function showMessage(text, type = 'error') {
@@ -788,7 +814,25 @@ elements.form.addEventListener('submit', async (event) => {
   }
 });
 
-document.querySelector('#open-form').addEventListener('click', () => openForm());
+elements.appTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectAppTab(tab.dataset.appTab));
+  tab.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let nextIndex = index;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + elements.appTabs.length) % elements.appTabs.length;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % elements.appTabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = elements.appTabs.length - 1;
+    selectAppTab(elements.appTabs[nextIndex].dataset.appTab, { focus: true });
+  });
+});
+selectAppTab(state.activeTab);
+
+document.querySelector('#open-form').addEventListener('click', () => {
+  selectAppTab('inventory');
+  openForm();
+});
 document.querySelector('#empty-add').addEventListener('click', () => openForm());
 document.querySelector('#close-form').addEventListener('click', closeForm);
 document.querySelector('#cancel-form').addEventListener('click', closeForm);
@@ -900,7 +944,10 @@ elements.recipeList.addEventListener('click', (event) => {
     const entry = allRecipes().map(recipeDetails).find((candidate) => candidate.recipe.id === addButton.dataset.recipeId);
     if (entry) {
       addShoppingItems(entry.missing)
-        .then(() => showMessage('Missing ingredients saved to your shopping list.', 'success'))
+        .then(() => {
+          selectAppTab('shopping');
+          showMessage('Missing ingredients saved to your shopping list.', 'success');
+        })
         .catch((error) => showMessage(error.message));
     }
   }

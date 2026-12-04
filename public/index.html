@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=google-auth">
-    <script src="/app.js?v=google-auth" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=feature-tabs">
+    <script src="/app.js?v=feature-tabs" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -43,72 +43,91 @@
         </button>
       </section>
 
-      <section class="summary" aria-label="Inventory summary">
-        <div class="summary-main">
-          <span class="summary-number" id="total-count">0</span>
-          <span class="summary-label">items at home</span>
-        </div>
-        <div class="summary-stat urgent">
-          <span class="summary-number small" id="soon-count">0</span>
-          <span class="summary-label">use soon</span>
-        </div>
-        <div class="summary-stat">
-          <span class="summary-number small" id="location-count">0</span>
-          <span class="summary-label">storage areas</span>
-        </div>
-      </section>
+      <nav class="app-tabs" role="tablist" aria-label="PantryPal features">
+        <button class="app-tab active" id="inventory-tab" type="button" role="tab" aria-selected="true" aria-controls="inventory-panel" data-app-tab="inventory">
+          <span class="app-tab-icon" aria-hidden="true">◫</span>
+          <span><strong>Inventory</strong><small>What you have</small></span>
+        </button>
+        <button class="app-tab" id="recipes-tab" type="button" role="tab" aria-selected="false" aria-controls="recipes-panel" tabindex="-1" data-app-tab="recipes">
+          <span class="app-tab-icon" aria-hidden="true">◒</span>
+          <span><strong>Recipes</strong><small>What to cook</small></span>
+        </button>
+        <button class="app-tab" id="shopping-tab" type="button" role="tab" aria-selected="false" aria-controls="shopping-panel" tabindex="-1" data-app-tab="shopping">
+          <span class="app-tab-icon" aria-hidden="true">＋</span>
+          <span><strong>Shopping</strong><small>What you need</small></span>
+          <span class="app-tab-badge" id="shopping-tab-count" hidden>0</span>
+        </button>
+      </nav>
 
-      <section class="expiration-alert" id="expiration-alert" aria-labelledby="expiration-alert-title" hidden>
-        <span class="expiration-alert-icon" aria-hidden="true">◷</span>
-        <div>
-          <strong id="expiration-alert-title">Use these ingredients soon</strong>
-          <p id="expiration-alert-copy"></p>
-        </div>
-        <button class="text-button" id="open-notification-settings-banner" type="button">Reminder settings</button>
-      </section>
+      <div id="message" class="message global-message" role="status" aria-live="polite"></div>
 
-      <section class="inventory" aria-labelledby="inventory-title">
-        <div class="inventory-heading">
-          <div>
-            <p class="eyebrow">CURRENT INVENTORY</p>
-            <h2 id="inventory-title">What’s at home</h2>
+      <div class="app-tab-panel" id="inventory-panel" role="tabpanel" aria-labelledby="inventory-tab">
+        <section class="summary" aria-label="Inventory summary">
+          <div class="summary-main">
+            <span class="summary-number" id="total-count">0</span>
+            <span class="summary-label">items at home</span>
           </div>
-          <label class="search-field">
-            <span class="sr-only">Search ingredients</span>
-            <span aria-hidden="true">⌕</span>
-            <input id="search" type="search" placeholder="Search ingredients">
-          </label>
-        </div>
-
-        <div class="filters" aria-label="Filter by storage location">
-          <button class="filter active" data-location="all" type="button">All <span id="all-badge">0</span></button>
-          <button class="filter" data-location="refrigerator" type="button">Refrigerator <span id="refrigerator-badge">0</span></button>
-          <button class="filter" data-location="freezer" type="button">Freezer <span id="freezer-badge">0</span></button>
-          <button class="filter" data-location="pantry" type="button">Pantry <span id="pantry-badge">0</span></button>
-        </div>
-
-        <div id="message" class="message" role="status" aria-live="polite"></div>
-        <div id="item-list" class="item-list" aria-live="polite"></div>
-
-        <div id="empty-state" class="empty-state" hidden>
-          <div class="empty-icon" aria-hidden="true">◒</div>
-          <h3>No ingredients here yet</h3>
-          <p>Add the first item to start building your household inventory.</p>
-          <button class="text-button" id="empty-add" type="button">Add an item</button>
-        </div>
-      </section>
-
-      <section class="meal-planner" aria-labelledby="meal-planner-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">SMART MEAL PLANNING</p>
-            <h2 id="meal-planner-title">Cook with what you have</h2>
-            <p>Recommendations consider ingredient availability and give extra priority to food that expires soon.</p>
+          <div class="summary-stat urgent">
+            <span class="summary-number small" id="soon-count">0</span>
+            <span class="summary-label">use soon</span>
           </div>
-          <button class="secondary-button" id="open-recipe-form" type="button">＋ Add your recipe</button>
-        </div>
+          <div class="summary-stat">
+            <span class="summary-number small" id="location-count">0</span>
+            <span class="summary-label">storage areas</span>
+          </div>
+        </section>
 
-        <div class="planner-grid">
+        <section class="expiration-alert" id="expiration-alert" aria-labelledby="expiration-alert-title" hidden>
+          <span class="expiration-alert-icon" aria-hidden="true">◷</span>
+          <div>
+            <strong id="expiration-alert-title">Use these ingredients soon</strong>
+            <p id="expiration-alert-copy"></p>
+          </div>
+          <button class="text-button" id="open-notification-settings-banner" type="button">Reminder settings</button>
+        </section>
+
+        <section class="inventory" aria-labelledby="inventory-title">
+          <div class="inventory-heading">
+            <div>
+              <p class="eyebrow">CURRENT INVENTORY</p>
+              <h2 id="inventory-title">What’s at home</h2>
+            </div>
+            <label class="search-field">
+              <span class="sr-only">Search ingredients</span>
+              <span aria-hidden="true">⌕</span>
+              <input id="search" type="search" placeholder="Search ingredients">
+            </label>
+          </div>
+
+          <div class="filters" aria-label="Filter by storage location">
+            <button class="filter active" data-location="all" type="button">All <span id="all-badge">0</span></button>
+            <button class="filter" data-location="refrigerator" type="button">Refrigerator <span id="refrigerator-badge">0</span></button>
+            <button class="filter" data-location="freezer" type="button">Freezer <span id="freezer-badge">0</span></button>
+            <button class="filter" data-location="pantry" type="button">Pantry <span id="pantry-badge">0</span></button>
+          </div>
+
+          <div id="item-list" class="item-list" aria-live="polite"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">◒</div>
+            <h3>No ingredients here yet</h3>
+            <p>Add the first item to start building your household inventory.</p>
+            <button class="text-button" id="empty-add" type="button">Add an item</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="app-tab-panel" id="recipes-panel" role="tabpanel" aria-labelledby="recipes-tab" hidden>
+        <section class="meal-planner" aria-labelledby="meal-planner-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SMART MEAL PLANNING</p>
+              <h2 id="meal-planner-title">Cook with what you have</h2>
+              <p>Recommendations consider ingredient availability and give extra priority to food that expires soon.</p>
+            </div>
+            <button class="secondary-button" id="open-recipe-form" type="button">＋ Add your recipe</button>
+          </div>
+
           <div>
             <div class="recipe-toolbar">
               <p id="recipe-summary" role="status" aria-live="polite">Add ingredients to see your best matches.</p>
@@ -120,12 +139,23 @@
             <p id="recipe-provider" class="provider-note" hidden>Live recipes provided by <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a>.</p>
             <div id="recipe-list" class="recipe-list" aria-live="polite"></div>
           </div>
+        </section>
+      </div>
 
-          <aside class="shopping-panel" aria-labelledby="shopping-title">
+      <div class="app-tab-panel" id="shopping-panel" role="tabpanel" aria-labelledby="shopping-tab" hidden>
+        <section class="shopping-page" aria-labelledby="shopping-title">
+          <div class="section-heading shopping-page-heading">
+            <div>
+              <p class="eyebrow">SHOPPING LIST</p>
+              <h2 id="shopping-title">Pick up what’s missing</h2>
+              <p>Keep recipe gaps and everyday grocery needs together, then move purchased items straight into inventory.</p>
+            </div>
+          </div>
+          <div class="shopping-panel shopping-panel-standalone">
             <div class="shopping-heading">
               <div>
-                <p class="eyebrow">SHOPPING LIST</p>
-                <h3 id="shopping-title">Missing ingredients</h3>
+                <p class="eyebrow">TO BUY</p>
+                <h3>Missing ingredients</h3>
               </div>
               <span id="shopping-count" class="count-badge">0</span>
             </div>
@@ -137,9 +167,9 @@
             <div id="shopping-list" class="shopping-list"></div>
             <p id="shopping-empty" class="shopping-empty">Choose a recipe to add its missing ingredients.</p>
             <button id="clear-shopping" class="text-button small-text-button" type="button">Clear completed</button>
-          </aside>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </main>
 
     <dialog id="item-dialog">
