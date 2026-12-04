@@ -38,6 +38,16 @@ function bearerToken(req) {
   return match?.[1] || '';
 }
 
+function oauthAuthorizationUrl(provider, redirectTo) {
+  const config = authConfig();
+  if (!config.enabled) throw authError('Account authentication is not configured.', 503);
+  if (provider !== 'google') throw authError('Choose a supported sign-in provider.', 400);
+  const url = new URL(`${config.url}/auth/v1/authorize`);
+  url.searchParams.set('provider', provider);
+  url.searchParams.set('redirect_to', redirectTo);
+  return url.toString();
+}
+
 async function getRequestUser(req) {
   const config = authConfig();
   if (!config.enabled) return { id: 'local-user', email: 'Local development' };
@@ -46,4 +56,4 @@ async function getRequestUser(req) {
   return supabaseAuthRequest('/user', { method: 'GET', headers: { Authorization: `Bearer ${token}` } }, req);
 }
 
-module.exports = { authConfig, authError, bearerToken, getRequestUser, supabaseAuthRequest };
+module.exports = { authConfig, authError, bearerToken, getRequestUser, oauthAuthorizationUrl, supabaseAuthRequest };

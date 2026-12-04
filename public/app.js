@@ -78,6 +78,7 @@ const elements = {
   authPasswordConfirm: document.querySelector('#auth-password-confirm'),
   authMessage: document.querySelector('#auth-message'),
   authSubmit: document.querySelector('#auth-submit'),
+  googleAuthButton: document.querySelector('#google-auth-button'),
   signedOutPanel: document.querySelector('#signed-out-panel'),
   signedInPanel: document.querySelector('#signed-in-panel'),
   signedInEmail: document.querySelector('#signed-in-email'),
@@ -1049,6 +1050,20 @@ elements.accountButton.addEventListener('click', () => showAuthDialog(true));
 elements.closeAuth.addEventListener('click', () => elements.authDialog.close());
 elements.authDialog.addEventListener('cancel', (event) => {
   if (!state.session?.user) event.preventDefault();
+});
+
+elements.googleAuthButton.addEventListener('click', async () => {
+  elements.googleAuthButton.disabled = true;
+  elements.authMessage.textContent = '';
+  try {
+    const payload = await authRequest({ action: 'oauth', provider: 'google' });
+    if (!payload.url) throw new Error('Google sign-in is temporarily unavailable.');
+    window.location.assign(payload.url);
+  } catch (error) {
+    elements.authMessage.textContent = error.message;
+    elements.authMessage.className = 'auth-message';
+    elements.googleAuthButton.disabled = false;
+  }
 });
 
 elements.authForm.addEventListener('submit', async (event) => {

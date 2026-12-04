@@ -4,7 +4,8 @@ PantryPal is a responsive household food inventory for refrigerator, freezer, an
 
 ## MVP features
 
-- Create an account, sign in, and keep each household's data isolated
+- Create an account, sign in with email or Google, and keep each household's data isolated
+- Publish a clear privacy policy for account and Google OAuth data use
 - Add, edit, and delete ingredients
 - Track refrigerator, freezer, and pantry storage
 - Record quantity, unit, expiration date, and notes
@@ -47,9 +48,10 @@ SQLite is ideal for local development, but Vercel functions do not provide persi
 4. Add these environment variables in the Vercel project settings:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
+5. In Supabase Authentication, enable Google and add the Google OAuth client ID and secret. In Google Auth Platform, use the Supabase callback URL shown on the provider page and add the PantryPal deployment as an authorized JavaScript origin.
 
 PantryPal uses TheMealDB's development key by default for this educational project. Set `THEMEALDB_API_KEY` to a supporter key for longer-term production use. Live recipe cards link to their original source and identify TheMealDB as the provider.
-5. Deploy the project.
+6. Deploy the project.
 
 Keep the service role key private. The browser never receives it; only the server API reads it.
 

@@ -1,6 +1,6 @@
 'use strict';
 
-const { authConfig, bearerToken, getRequestUser, supabaseAuthRequest } = require('../src/auth');
+const { authConfig, bearerToken, getRequestUser, oauthAuthorizationUrl, supabaseAuthRequest } = require('../src/auth');
 
 function send(res, status, payload) {
   res.statusCode = status;
@@ -43,6 +43,9 @@ async function handler(req, res) {
     }
 
     const body = await readBody(req);
+    if (body.action === 'oauth') {
+      return send(res, 200, { url: oauthAuthorizationUrl(body.provider, redirectOrigin(req)) });
+    }
     if (body.action === 'signup') {
       const input = credentials(body);
       const query = `?redirect_to=${encodeURIComponent(redirectOrigin(req))}`;
