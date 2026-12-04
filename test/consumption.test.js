@@ -17,8 +17,8 @@ test('consuming inventory updates partial quantities and removes depleted items'
   ];
   const store = {
     async list() { return items; },
-    async update(id, item) { Object.assign(items.find((entry) => entry.id === id), item); return item; },
-    async remove(id) { items.splice(items.findIndex((entry) => entry.id === id), 1); return true; }
+    async update(_userId, id, item) { Object.assign(items.find((entry) => entry.id === id), item); return item; },
+    async remove(_userId, id) { items.splice(items.findIndex((entry) => entry.id === id), 1); return true; }
   };
   const result = await applyConsumptions(store, [{ id: 1, amount: 0.5 }, { id: 2, amount: 1 }]);
   assert.equal(items[0].quantity, 1.5);

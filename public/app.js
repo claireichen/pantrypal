@@ -10,7 +10,10 @@ const state = {
   recipeFetchToken: 0,
   selectedRecipeId: null,
   shoppingTransferId: null,
-  notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false })
+  notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false }),
+  authEnabled: false,
+  authMode: 'signin',
+  session: readSession()
 };
 
 const elements = {
@@ -65,7 +68,20 @@ const elements = {
   enableBrowserNotifications: document.querySelector('#enable-browser-notifications'),
   notificationBadge: document.querySelector('#notification-badge'),
   expirationAlert: document.querySelector('#expiration-alert'),
-  expirationAlertCopy: document.querySelector('#expiration-alert-copy')
+  expirationAlertCopy: document.querySelector('#expiration-alert-copy'),
+  accountButton: document.querySelector('#account-button'),
+  accountEmail: document.querySelector('#account-email'),
+  authDialog: document.querySelector('#auth-dialog'),
+  authForm: document.querySelector('#auth-form'),
+  authEmail: document.querySelector('#auth-email'),
+  authPassword: document.querySelector('#auth-password'),
+  authPasswordConfirm: document.querySelector('#auth-password-confirm'),
+  authMessage: document.querySelector('#auth-message'),
+  authSubmit: document.querySelector('#auth-submit'),
+  signedOutPanel: document.querySelector('#signed-out-panel'),
+  signedInPanel: document.querySelector('#signed-in-panel'),
+  signedInEmail: document.querySelector('#signed-in-email'),
+  closeAuth: document.querySelector('#close-auth')
 };
 
 const locationDetails = {
@@ -101,6 +117,31 @@ function readObjectLocal(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function readSession() {
+  try {
+    const value = JSON.parse(localStorage.getItem('pantrypal-session'));
+    return value && typeof value.accessToken === 'string' && typeof value.refreshToken === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeSession(session) {
+  state.session = session;
+  if (session) localStorage.setItem('pantrypal-session', JSON.stringify(session));
+  else localStorage.removeItem('pantrypal-session');
+}
+
+function normalizeSession(payload, fallbackUser) {
+  if (!payload?.access_token || !payload?.refresh_token) return null;
+  return {
+    accessToken: payload.access_token,
+    refreshToken: payload.refresh_token,
+    expiresAt: Date.now() + (Number(payload.expires_in || 3600) * 1000),
+    user: payload.user || fallbackUser || null
+  };
 }
 
 function normalized(value) {
@@ -510,15 +551,95 @@ function showMessage(text, type = 'error') {
   }, 4000);
 }
 
-async function request(url, options) {
-  const response = await fetch(url, options);
+async function authRequest(body, token = '') {
+  const response = await fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || 'The account request could not be completed.');
+  return payload;
+}
+
+async function refreshSession() {
+  if (!state.session?.refreshToken) return false;
+  try {
+    const payload = await authRequest({ action: 'refresh', refreshToken: state.session.refreshToken });
+    const session = normalizeSession(payload, state.session.user);
+    if (!session) return false;
+    storeSession(session);
+    return true;
+  } catch {
+    storeSession(null);
+    return false;
+  }
+}
+
+async function request(url, options = {}, canRetry = true) {
+  const headers = new Headers(options.headers || {});
+  if (state.session?.accessToken) headers.set('Authorization', `Bearer ${state.session.accessToken}`);
+  const response = await fetch(url, { ...options, headers });
+  if (response.status === 401 && canRetry && state.authEnabled && await refreshSession()) {
+    return request(url, options, false);
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && state.authEnabled) {
+      storeSession(null);
+      showAuthDialog();
+    }
     const error = new Error(payload.error || 'Something went wrong.');
     error.fields = payload.fields || {};
     throw error;
   }
   return payload;
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const signingUp = mode === 'signup';
+  document.querySelector('#signin-tab').classList.toggle('active', !signingUp);
+  document.querySelector('#signup-tab').classList.toggle('active', signingUp);
+  document.querySelector('#signin-tab').setAttribute('aria-selected', String(!signingUp));
+  document.querySelector('#signup-tab').setAttribute('aria-selected', String(signingUp));
+  document.querySelector('#auth-title').textContent = signingUp ? 'Create your account' : 'Welcome back';
+  document.querySelector('#auth-copy').textContent = signingUp
+    ? 'Keep your inventory private and available across devices.'
+    : 'Sign in to see your PantryPal inventory.';
+  document.querySelector('#confirm-password-field').hidden = !signingUp;
+  elements.authPassword.autocomplete = signingUp ? 'new-password' : 'current-password';
+  elements.authSubmit.textContent = signingUp ? 'Create account' : 'Sign in';
+  elements.authMessage.textContent = '';
+  elements.authMessage.className = 'auth-message';
+}
+
+function showAuthDialog(accountView = false) {
+  const signedIn = Boolean(state.session?.user && accountView);
+  elements.signedOutPanel.hidden = signedIn;
+  elements.signedInPanel.hidden = !signedIn;
+  elements.closeAuth.hidden = !signedIn;
+  if (signedIn) {
+    elements.signedInEmail.textContent = state.session.user.email || 'Signed in';
+  } else {
+    setAuthMode(state.authMode);
+  }
+  if (!elements.authDialog.open) elements.authDialog.showModal();
+}
+
+function updateAccountUI() {
+  const user = state.session?.user;
+  elements.accountButton.hidden = !state.authEnabled || !user;
+  elements.accountEmail.textContent = user?.email || 'Account';
+}
+
+function clearUserData() {
+  state.items = [];
+  state.customRecipes = [];
+  state.shopping = [];
+  state.apiRecipes = [];
+  render();
+  renderShopping();
 }
 
 async function loadItems() {
@@ -922,7 +1043,110 @@ elements.notificationForm.addEventListener('submit', async (event) => {
   }
 });
 
+document.querySelector('#signin-tab').addEventListener('click', () => setAuthMode('signin'));
+document.querySelector('#signup-tab').addEventListener('click', () => setAuthMode('signup'));
+elements.accountButton.addEventListener('click', () => showAuthDialog(true));
+elements.closeAuth.addEventListener('click', () => elements.authDialog.close());
+elements.authDialog.addEventListener('cancel', (event) => {
+  if (!state.session?.user) event.preventDefault();
+});
+
+elements.authForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = elements.authEmail.value.trim();
+  const password = elements.authPassword.value;
+  if (state.authMode === 'signup' && password !== elements.authPasswordConfirm.value) {
+    elements.authMessage.textContent = 'Passwords do not match.';
+    return;
+  }
+  elements.authSubmit.disabled = true;
+  elements.authSubmit.textContent = state.authMode === 'signup' ? 'Creating account…' : 'Signing in…';
+  elements.authMessage.textContent = '';
+  try {
+    const payload = await authRequest({ action: state.authMode, email, password });
+    const session = normalizeSession(payload);
+    if (!session) {
+      elements.authMessage.textContent = 'Check your email to confirm your account, then return here to sign in.';
+      elements.authMessage.className = 'auth-message success';
+      return;
+    }
+    storeSession(session);
+    updateAccountUI();
+    elements.authDialog.close();
+    await loadUserData();
+    await loadItems();
+    showMessage(state.authMode === 'signup' ? 'Account created. Welcome to PantryPal!' : 'Signed in successfully.', 'success');
+  } catch (error) {
+    elements.authMessage.textContent = error.message;
+    elements.authMessage.className = 'auth-message';
+  } finally {
+    elements.authSubmit.disabled = false;
+    elements.authSubmit.textContent = state.authMode === 'signup' ? 'Create account' : 'Sign in';
+  }
+});
+
+document.querySelector('#signout-button').addEventListener('click', async () => {
+  const token = state.session?.accessToken || '';
+  try {
+    if (token) await authRequest({ action: 'signout' }, token);
+  } catch {
+    // Clear the local session even if the network sign-out request fails.
+  }
+  storeSession(null);
+  clearUserData();
+  updateAccountUI();
+  elements.authDialog.close();
+  setAuthMode('signin');
+  showAuthDialog();
+});
+
+function sessionFromUrl() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  const error = params.get('error_description');
+  if (accessToken && refreshToken) {
+    const session = normalizeSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+      expires_in: params.get('expires_in') || 3600
+    });
+    history.replaceState(null, '', `${location.pathname}${location.search}`);
+    return { session };
+  }
+  if (error) {
+    history.replaceState(null, '', `${location.pathname}${location.search}`);
+    return { error };
+  }
+  return {};
+}
+
 async function initialize() {
+  const configResponse = await fetch('/api/auth');
+  const config = await configResponse.json().catch(() => ({ enabled: false }));
+  state.authEnabled = config.enabled === true;
+  if (state.authEnabled) {
+    const urlResult = sessionFromUrl();
+    if (urlResult.session) storeSession(urlResult.session);
+    if (state.session && state.session.expiresAt < Date.now() + 60_000) await refreshSession();
+    if (state.session?.accessToken) {
+      try {
+        const payload = await authRequest({ action: 'session' }, state.session.accessToken);
+        state.session.user = payload.user;
+        storeSession(state.session);
+      } catch {
+        storeSession(null);
+      }
+    }
+    updateAccountUI();
+    if (!state.session?.user) {
+      showAuthDialog();
+      if (urlResult.error) elements.authMessage.textContent = urlResult.error;
+      return;
+    }
+  } else {
+    state.session = { user: { id: 'local-user', email: 'Local development' } };
+  }
   await loadUserData();
   await loadItems();
 }

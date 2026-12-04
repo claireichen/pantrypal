@@ -14,8 +14,8 @@ function validateConsumptions(input) {
   return [...combined].map(([id, amount]) => ({ id, amount }));
 }
 
-async function applyConsumptions(store, consumptions) {
-  const currentItems = await store.list();
+async function applyConsumptions(store, consumptions, userId = 'local-user') {
+  const currentItems = await store.list(userId);
   const byId = new Map(currentItems.map((item) => [item.id, item]));
   const updated = [];
   const removed = [];
@@ -25,10 +25,10 @@ async function applyConsumptions(store, consumptions) {
     if (!item) continue;
     const remaining = Number((item.quantity - consumption.amount).toFixed(2));
     if (remaining <= 0) {
-      if (await store.remove(item.id)) removed.push(item.id);
+      if (await store.remove(userId, item.id)) removed.push(item.id);
       continue;
     }
-    const result = await store.update(item.id, { ...item, quantity: remaining });
+    const result = await store.update(userId, item.id, { ...item, quantity: remaining });
     if (result) updated.push(result);
   }
 

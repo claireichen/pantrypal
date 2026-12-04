@@ -4,6 +4,7 @@ PantryPal is a responsive household food inventory for refrigerator, freezer, an
 
 ## MVP features
 
+- Create an account, sign in, and keep each household's data isolated
 - Add, edit, and delete ingredients
 - Track refrigerator, freezer, and pantry storage
 - Record quantity, unit, expiration date, and notes

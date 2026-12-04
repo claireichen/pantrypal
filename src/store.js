@@ -128,58 +128,61 @@ function createSqliteStore(databasePath) {
   }
 
   return {
-    async list() {
+    async list(_userId) {
       return listStatement.all().map(mapRow);
     },
-    async create(item) {
+    async create(_userId, item) {
       const result = insertStatement.run(
         item.name, item.location, item.quantity, item.unit, item.expirationDate, item.notes
       );
       return mapRow(getStatement.get(Number(result.lastInsertRowid)));
     },
-    async update(id, item) {
+    async update(_userId, id, item) {
       const result = updateStatement.run(
         item.name, item.location, item.quantity, item.unit, item.expirationDate, item.notes, id
       );
       return result.changes ? mapRow(getStatement.get(id)) : null;
     },
-    async remove(id) {
+    async remove(_userId, id) {
       return deleteStatement.run(id).changes > 0;
     },
-    async getUserData() {
+    async getUserData(_userId) {
       return {
         customRecipes: listRecipesStatement.all().map(mapRecipeRow),
         shopping: listShoppingStatement.all().map(mapShoppingRow),
         notificationSettings: getSettings()
       };
     },
-    async createRecipe(recipe) {
+    async createRecipe(_userId, recipe) {
       createRecipeStatement.run(recipe.id, recipe.name, JSON.stringify(recipe.ingredients), recipe.directions, recipe.image || '');
       return recipe;
     },
-    async getRecipe(id) {
+    async getRecipe(_userId, id) {
       const row = getRecipeStatement.get(id);
       return row ? mapRecipeRow(row) : null;
     },
-    async removeRecipe(id) {
+    async removeRecipe(_userId, id) {
       return deleteRecipeStatement.run(id).changes > 0;
     },
-    async createShoppingItem(item) {
+    async createShoppingItem(_userId, item) {
       createShoppingStatement.run(item.id, item.name, item.done ? 1 : 0);
       return item;
     },
-    async updateShoppingItem(id, done) {
+    async updateShoppingItem(_userId, id, done) {
       return updateShoppingStatement.run(done ? 1 : 0, id).changes > 0;
     },
-    async removeShoppingItem(id) {
+    async removeShoppingItem(_userId, id) {
       return deleteShoppingStatement.run(id).changes > 0;
     },
-    async clearCompletedShopping() {
+    async clearCompletedShopping(_userId) {
       return clearShoppingStatement.run().changes;
     },
-    async updateNotificationSettings(settings) {
+    async updateNotificationSettings(_userId, settings) {
       updateSettingsStatement.run(settings.days, settings.inApp ? 1 : 0, settings.browser ? 1 : 0);
       return settings;
+    },
+    async claimLegacyData() {
+      return false;
     },
     close() {
       db.close();
@@ -208,7 +211,8 @@ function createSupabaseStore(url, serviceRoleKey) {
     return response.json();
   }
 
-  const toDatabase = (item) => ({
+  const toDatabase = (userId, item) => ({
+    user_id: userId,
     name: item.name,
     location: item.location,
     quantity: item.quantity,
@@ -219,38 +223,38 @@ function createSupabaseStore(url, serviceRoleKey) {
   });
 
   return {
-    async list() {
-      const rows = await request('items', '?select=*&order=expiration_date.asc.nullslast,created_at.desc');
+    async list(userId) {
+      const rows = await request('items', `?select=*&user_id=eq.${userId}&order=expiration_date.asc.nullslast,created_at.desc`);
       return rows.map(mapRow);
     },
-    async create(item) {
+    async create(userId, item) {
       const rows = await request('items', '', {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(toDatabase(item))
+        body: JSON.stringify(toDatabase(userId, item))
       });
       return mapRow(rows[0]);
     },
-    async update(id, item) {
-      const rows = await request('items', `?id=eq.${id}`, {
+    async update(userId, id, item) {
+      const rows = await request('items', `?id=eq.${id}&user_id=eq.${userId}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(toDatabase(item))
+        body: JSON.stringify(toDatabase(userId, item))
       });
       return rows.length ? mapRow(rows[0]) : null;
     },
-    async remove(id) {
-      const rows = await request('items', `?id=eq.${id}`, {
+    async remove(userId, id) {
+      const rows = await request('items', `?id=eq.${id}&user_id=eq.${userId}`, {
         method: 'DELETE',
         headers: { Prefer: 'return=representation' }
       });
       return Array.isArray(rows) && rows.length > 0;
     },
-    async getUserData() {
+    async getUserData(userId) {
       const [recipes, shopping, settingsRows] = await Promise.all([
-        request('custom_recipes', '?select=*&order=created_at.desc'),
-        request('shopping_items', '?select=*&order=created_at.asc'),
-        request('app_settings', '?select=*&id=eq.1')
+        request('custom_recipes', `?select=*&user_id=eq.${userId}&order=created_at.desc`),
+        request('shopping_items', `?select=*&user_id=eq.${userId}&order=created_at.asc`),
+        request('app_settings', `?select=*&user_id=eq.${userId}`)
       ]);
       const settings = settingsRows[0];
       return {
@@ -263,56 +267,57 @@ function createSupabaseStore(url, serviceRoleKey) {
         } : { ...defaultNotificationSettings }
       };
     },
-    async createRecipe(recipe) {
-      const rows = await request('custom_recipes', '', {
+    async createRecipe(userId, recipe) {
+      const rows = await request('custom_recipes', '?on_conflict=user_id,id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify({ id: recipe.id, name: recipe.name, ingredients: recipe.ingredients, directions: recipe.directions, image_url: recipe.image || '' })
+        body: JSON.stringify({ user_id: userId, id: recipe.id, name: recipe.name, ingredients: recipe.ingredients, directions: recipe.directions, image_url: recipe.image || '' })
       });
       return mapRecipeRow(rows[0]);
     },
-    async getRecipe(id) {
-      const rows = await request('custom_recipes', `?select=*&id=eq.${encodeURIComponent(id)}`);
+    async getRecipe(userId, id) {
+      const rows = await request('custom_recipes', `?select=*&id=eq.${encodeURIComponent(id)}&user_id=eq.${userId}`);
       return rows.length ? mapRecipeRow(rows[0]) : null;
     },
-    async removeRecipe(id) {
-      const rows = await request('custom_recipes', `?id=eq.${encodeURIComponent(id)}`, {
+    async removeRecipe(userId, id) {
+      const rows = await request('custom_recipes', `?id=eq.${encodeURIComponent(id)}&user_id=eq.${userId}`, {
         method: 'DELETE', headers: { Prefer: 'return=representation' }
       });
       return rows.length > 0;
     },
-    async createShoppingItem(item) {
-      const rows = await request('shopping_items', '', {
+    async createShoppingItem(userId, item) {
+      const rows = await request('shopping_items', '?on_conflict=user_id,id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify({ id: item.id, name: item.name, done: item.done })
+        body: JSON.stringify({ user_id: userId, id: item.id, name: item.name, done: item.done })
       });
       return mapShoppingRow(rows[0]);
     },
-    async updateShoppingItem(id, done) {
-      const rows = await request('shopping_items', `?id=eq.${encodeURIComponent(id)}`, {
+    async updateShoppingItem(userId, id, done) {
+      const rows = await request('shopping_items', `?id=eq.${encodeURIComponent(id)}&user_id=eq.${userId}`, {
         method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ done })
       });
       return rows.length > 0;
     },
-    async removeShoppingItem(id) {
-      const rows = await request('shopping_items', `?id=eq.${encodeURIComponent(id)}`, {
+    async removeShoppingItem(userId, id) {
+      const rows = await request('shopping_items', `?id=eq.${encodeURIComponent(id)}&user_id=eq.${userId}`, {
         method: 'DELETE', headers: { Prefer: 'return=representation' }
       });
       return rows.length > 0;
     },
-    async clearCompletedShopping() {
-      const rows = await request('shopping_items', '?done=eq.true', {
+    async clearCompletedShopping(userId) {
+      const rows = await request('shopping_items', `?done=eq.true&user_id=eq.${userId}`, {
         method: 'DELETE', headers: { Prefer: 'return=representation' }
       });
       return rows.length;
     },
-    async updateNotificationSettings(settings) {
-      const rows = await request('app_settings', '', {
+    async updateNotificationSettings(userId, settings) {
+      const rows = await request('app_settings', '?on_conflict=user_id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({
           id: 1,
+          user_id: userId,
           notification_days: settings.days,
           in_app_notifications: settings.inApp,
           browser_notifications: settings.browser,
@@ -321,6 +326,15 @@ function createSupabaseStore(url, serviceRoleKey) {
       });
       const row = rows[0];
       return { days: Number(row.notification_days), inApp: row.in_app_notifications, browser: row.browser_notifications };
+    },
+    async claimLegacyData(userId) {
+      const updateOwner = (table) => request(table, '?user_id=is.null', {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ user_id: userId })
+      });
+      await Promise.all(['items', 'custom_recipes', 'shopping_items', 'app_settings'].map(updateOwner));
+      return true;
     }
   };
 }

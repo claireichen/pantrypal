@@ -11,6 +11,7 @@ create table if not exists public.items (
 );
 
 alter table public.items enable row level security;
+alter table public.items add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
 create table if not exists public.custom_recipes (
   id text primary key,
@@ -22,6 +23,7 @@ create table if not exists public.custom_recipes (
 );
 
 alter table public.custom_recipes add column if not exists image_url text not null default '';
+alter table public.custom_recipes add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('recipe-images', 'recipe-images', true, 3145728, array['image/jpeg', 'image/png', 'image/webp'])
@@ -36,6 +38,7 @@ create table if not exists public.shopping_items (
   done boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.shopping_items add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
 create table if not exists public.app_settings (
   id smallint primary key default 1 check (id = 1),
@@ -44,10 +47,36 @@ create table if not exists public.app_settings (
   browser_notifications boolean not null default false,
   updated_at timestamptz not null default now()
 );
+alter table public.app_settings add column if not exists user_id uuid references auth.users(id) on delete cascade;
+
+alter table public.custom_recipes drop constraint if exists custom_recipes_pkey;
+alter table public.shopping_items drop constraint if exists shopping_items_pkey;
+alter table public.app_settings drop constraint if exists app_settings_pkey;
+
+create unique index if not exists custom_recipes_user_id_id_key on public.custom_recipes (user_id, id);
+create unique index if not exists shopping_items_user_id_id_key on public.shopping_items (user_id, id);
+create unique index if not exists app_settings_user_id_key on public.app_settings (user_id);
+create index if not exists items_user_id_idx on public.items (user_id);
 
 alter table public.custom_recipes enable row level security;
 alter table public.shopping_items enable row level security;
 alter table public.app_settings enable row level security;
+
+drop policy if exists "Users manage their inventory" on public.items;
+create policy "Users manage their inventory" on public.items
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "Users manage their recipes" on public.custom_recipes;
+create policy "Users manage their recipes" on public.custom_recipes
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "Users manage their shopping list" on public.shopping_items;
+create policy "Users manage their shopping list" on public.shopping_items
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "Users manage their settings" on public.app_settings;
+create policy "Users manage their settings" on public.app_settings
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- The app uses the Supabase service role key only inside the server API.
 -- No public browser access to this table is granted.

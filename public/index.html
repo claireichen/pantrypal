@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=accounts">
+    <script src="/app.js?v=accounts" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -23,6 +23,10 @@
           <span aria-hidden="true">♢</span>
           <span>Reminders</span>
           <span class="notification-badge" id="notification-badge" hidden>0</span>
+        </button>
+        <button class="account-button" id="account-button" type="button" hidden>
+          <span class="account-avatar" aria-hidden="true">●</span>
+          <span id="account-email">Account</span>
         </button>
       </div>
     </header>
@@ -336,6 +340,52 @@
           <button class="primary-button" type="submit">Save settings</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="auth-dialog" class="auth-dialog">
+      <div class="auth-shell">
+        <div class="auth-brand">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <div><strong>PantryPal</strong><small>Your food, securely in one place</small></div>
+          <button class="icon-button" id="close-auth" type="button" aria-label="Close account dialog" hidden>×</button>
+        </div>
+
+        <div id="signed-out-panel">
+          <div class="auth-tabs" role="tablist" aria-label="Account options">
+            <button class="auth-tab active" id="signin-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button class="auth-tab" id="signup-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <form id="auth-form" novalidate>
+            <div class="auth-heading">
+              <h2 id="auth-title">Welcome back</h2>
+              <p id="auth-copy">Sign in to see your PantryPal inventory.</p>
+            </div>
+            <label class="field field-wide">
+              <span>Email address</span>
+              <input id="auth-email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+            </label>
+            <label class="field field-wide">
+              <span>Password</span>
+              <input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="At least 8 characters" required>
+            </label>
+            <label class="field field-wide" id="confirm-password-field" hidden>
+              <span>Confirm password</span>
+              <input id="auth-password-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128">
+            </label>
+            <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+            <button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in</button>
+          </form>
+        </div>
+
+        <div id="signed-in-panel" class="signed-in-panel" hidden>
+          <span class="signed-in-check" aria-hidden="true">✓</span>
+          <p class="eyebrow">SIGNED IN</p>
+          <h2>Your PantryPal account</h2>
+          <p id="signed-in-email"></p>
+          <p>Your inventory, recipes, shopping list, and reminder preferences are saved under this account.</p>
+          <button class="secondary-button" id="signout-button" type="button">Sign out</button>
+        </div>
+      </div>
     </dialog>
   </body>
 </html>

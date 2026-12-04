@@ -24,10 +24,10 @@ function decodeImage(dataUrl) {
   return { buffer, mimeType: match[1], extension: MIME_TYPES.get(match[1]) };
 }
 
-async function uploadRecipeImage(dataUrl) {
+async function uploadRecipeImage(dataUrl, userId = 'local-user') {
   const image = decodeImage(dataUrl);
   if (!image) return '';
-  const fileName = `recipe-${crypto.randomUUID()}.${image.extension}`;
+  const fileName = `${userId}/recipe-${crypto.randomUUID()}.${image.extension}`;
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
 
   if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
@@ -49,8 +49,9 @@ async function uploadRecipeImage(dataUrl) {
   if (process.env.VERCEL) throw new Error('Cloud image storage is not configured.');
   const uploadDirectory = path.resolve(__dirname, '../public/uploads');
   await fs.mkdir(uploadDirectory, { recursive: true });
-  await fs.writeFile(path.join(uploadDirectory, fileName), image.buffer);
-  return `/uploads/${fileName}`;
+  const localFileName = fileName.replace('/', '-');
+  await fs.writeFile(path.join(uploadDirectory, localFileName), image.buffer);
+  return `/uploads/${localFileName}`;
 }
 
 async function removeRecipeImage(imageUrl) {
@@ -60,8 +61,8 @@ async function removeRecipeImage(imageUrl) {
     const baseUrl = SUPABASE_URL.replace(/\/$/, '');
     const prefix = `${baseUrl}/storage/v1/object/public/recipe-images/`;
     if (!imageUrl.startsWith(prefix)) return;
-    const fileName = imageUrl.slice(prefix.length);
-    await fetch(`${baseUrl}/storage/v1/object/recipe-images/${encodeURIComponent(fileName)}`, {
+    const fileName = imageUrl.slice(prefix.length).split('/').map(encodeURIComponent).join('/');
+    await fetch(`${baseUrl}/storage/v1/object/recipe-images/${fileName}`, {
       method: 'DELETE',
       headers: {
         apikey: SUPABASE_SERVICE_ROLE_KEY,
