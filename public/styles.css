@@ -364,19 +364,17 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
 .permission-status { margin: 12px 0 10px 28px; color: var(--ink-soft); font-size: .76rem; line-height: 1.45; }
 .browser-notification-card > button { margin-left: 28px; padding: 9px 13px; font-size: .76rem; }
 .notification-note { margin: 16px 0 0; color: var(--ink-soft); font-size: .76rem; line-height: 1.5; }
-.tutorial-dialog { width: min(620px, calc(100% - 32px)); }
-.tutorial-shell { padding: 30px; }
+.tutorial-tour { position: fixed; inset: 0; z-index: 40; }
+.tutorial-overlay { position: fixed; inset: 0; background: rgba(8, 28, 22, .68); backdrop-filter: blur(2px); }
+.tutorial-card { position: fixed; z-index: 60; width: min(420px, calc(100% - 32px)); padding: 24px; color: var(--ink); background: var(--paper); border: 1px solid rgba(255,255,255,.7); border-radius: 20px; box-shadow: 0 24px 80px rgba(5,25,18,.35); transition: top .18s ease, left .18s ease; }
+.tutorial-highlight { position: relative !important; z-index: 51 !important; pointer-events: none !important; border-radius: 16px; box-shadow: 0 0 0 5px white, 0 0 0 10px rgba(125,224,169,.8), 0 18px 55px rgba(0,0,0,.28) !important; }
 .tutorial-topbar { display: flex; align-items: flex-start; justify-content: space-between; }
 .tutorial-topbar .eyebrow { margin-bottom: 5px; }
 .tutorial-progress { margin: 0; color: var(--ink-soft); font-size: .76rem; font-weight: 700; }
-.tutorial-visual { width: 88px; height: 88px; margin: 18px auto 22px; display: grid; place-items: center; color: white; background: var(--green); border-radius: 50% 50% 50% 18%; box-shadow: 0 12px 28px rgba(29,107,75,.2); font-family: 'Fraunces', Georgia, serif; font-size: 2.5rem; }
-.tutorial-copy { text-align: center; }
-.tutorial-copy h2 { margin-bottom: 10px; font-size: clamp(2rem, 5vw, 2.7rem); }
-.tutorial-copy > p { max-width: 510px; margin: 0 auto; color: var(--ink-soft); line-height: 1.6; }
-.tutorial-points { max-width: 480px; margin: 22px auto 0; padding: 0; display: grid; gap: 9px; list-style: none; text-align: left; }
-.tutorial-points li { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-soft); font-size: .86rem; line-height: 1.45; }
-.tutorial-points li span { width: 21px; height: 21px; display: grid; flex: 0 0 auto; place-items: center; color: var(--green); background: var(--mint); border-radius: 50%; font-size: .68rem; font-weight: 700; }
-.tutorial-dots { margin: 25px 0 20px; display: flex; justify-content: center; gap: 7px; }
+.tutorial-step-icon { width: 44px; height: 44px; margin: 17px 0 13px; display: grid; place-items: center; color: white; background: var(--green); border-radius: 50% 50% 50% 12%; font-family: 'Fraunces', Georgia, serif; font-size: 1.25rem; }
+.tutorial-copy h2 { margin-bottom: 8px; font-size: 1.75rem; }
+.tutorial-copy > p { margin: 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.6; }
+.tutorial-dots { margin: 20px 0 17px; display: flex; gap: 7px; }
 .tutorial-dots span { width: 8px; height: 8px; background: #cbd2cc; border-radius: 50%; transition: width .16s ease, background .16s ease; }
 .tutorial-dots span.active { width: 25px; background: var(--green); border-radius: 999px; }
 .tutorial-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
@@ -486,6 +484,7 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
 }
 
 @media (max-width: 500px) {
+  body.tutorial-active { padding-bottom: 500px; }
   .app-tabs { gap: 3px; padding: 4px; border-radius: 16px; }
   .app-tab { padding: 11px 6px; flex-direction: column; gap: 5px; text-align: center; }
   .app-tab-icon { display: none; }
@@ -494,7 +493,8 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
   .shopping-panel-standalone { padding: 24px 18px; }
   .field-row { grid-template-columns: 1fr; gap: 0; }
   #item-form, #recipe-form, #notification-form, .confirm-dialog form { padding: 24px 20px; }
-  .tutorial-shell { padding: 24px 20px; }
+  .tutorial-card { max-height: calc(100vh - 32px); padding: 21px 19px; overflow: auto; transition: none; }
+  .tutorial-highlight { box-shadow: 0 0 0 4px white, 0 0 0 8px rgba(125,224,169,.8), 0 14px 40px rgba(0,0,0,.25) !important; }
   .tutorial-actions { align-items: stretch; flex-direction: column-reverse; }
   .tutorial-actions > div { display: grid; grid-template-columns: 1fr 1fr; }
   .tutorial-actions .text-button { align-self: center; }

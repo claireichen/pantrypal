@@ -94,11 +94,11 @@ const elements = {
   signedInEmail: document.querySelector('#signed-in-email'),
   closeAuth: document.querySelector('#close-auth'),
   tutorialDialog: document.querySelector('#tutorial-dialog'),
+  tutorialCard: document.querySelector('#tutorial-card'),
   tutorialProgress: document.querySelector('#tutorial-progress'),
   tutorialVisual: document.querySelector('#tutorial-visual'),
   tutorialTitle: document.querySelector('#tutorial-title'),
   tutorialDescription: document.querySelector('#tutorial-description'),
-  tutorialPoints: document.querySelector('#tutorial-points'),
   tutorialDots: document.querySelector('#tutorial-dots'),
   tutorialBack: document.querySelector('#tutorial-back'),
   tutorialNext: document.querySelector('#tutorial-next')
@@ -138,28 +138,39 @@ const categoryKeywords = {
 const commonStaples = ['water', 'salt', 'pepper', 'oil', 'sugar'];
 const tutorialSteps = [
   {
-    visual: 'P',
-    title: 'Your food, all in one place',
-    description: 'PantryPal helps you see what you have, use ingredients before they expire, and plan what to cook next.',
-    points: ['Inventory across your refrigerator, freezer, and pantry', 'One account keeps everything available across devices']
+    target: '#open-form',
+    tab: 'inventory',
+    visual: '＋',
+    title: 'Add your first ingredient',
+    description: 'Start your inventory here. Add the quantity, storage location, ingredient type, and expiration date.'
   },
   {
-    visual: '◫',
-    title: 'Build your inventory',
-    description: 'Add each ingredient with the details that make it easy to find and use.',
-    points: ['Choose its storage location and ingredient type', 'Add quantities and expiration dates for timely reminders', 'Search or filter whenever you need a quick answer']
+    target: '#category-filter',
+    tab: 'inventory',
+    visual: '⌕',
+    title: 'Find exactly what you have',
+    description: 'Filter inventory by refrigerator, freezer, pantry, or ingredient type. Search works alongside these filters.'
   },
   {
+    target: '#recipes-tab',
+    tab: 'recipes',
     visual: '◒',
     title: 'Cook with what you have',
-    description: 'Recipe recommendations compare live recipes with your entire inventory.',
-    points: ['See which meals you can make now', 'Prioritize ingredients that expire soon', 'Save your own recipes and update quantities after cooking']
+    description: 'PantryPal opened the Recipes tab. Recommendations use your inventory and prioritize food that expires soon.'
   },
   {
+    target: '#shopping-tab',
+    tab: 'shopping',
     visual: '+',
     title: 'Shop only for what is missing',
-    description: 'Turn recipe gaps into a focused shopping list, then move purchased food into inventory.',
-    points: ['Add missing recipe ingredients in one tap', 'Check off purchases as you shop', 'Start by adding your first ingredient']
+    description: 'The Shopping tab keeps recipe gaps and everyday grocery needs together. Purchased items can move directly into inventory.'
+  },
+  {
+    target: '#open-notification-settings',
+    tab: 'inventory',
+    visual: '♢',
+    title: 'Stay ahead of expiration dates',
+    description: 'Choose when PantryPal should remind you about food that needs to be used soon. You can replay this tour anytime.'
   }
 ];
 let recipePreviewUrl = '';
@@ -655,20 +666,79 @@ function showMessage(text, type = 'error') {
 
 function renderTutorial() {
   const step = tutorialSteps[state.tutorialStep];
+  document.querySelectorAll('.tutorial-highlight').forEach((node) => node.classList.remove('tutorial-highlight'));
+  selectAppTab(step.tab);
   elements.tutorialProgress.textContent = `Step ${state.tutorialStep + 1} of ${tutorialSteps.length}`;
   elements.tutorialVisual.textContent = step.visual;
   elements.tutorialTitle.textContent = step.title;
   elements.tutorialDescription.textContent = step.description;
-  elements.tutorialPoints.innerHTML = step.points.map((point) => `<li><span aria-hidden="true">✓</span>${escapeHtml(point)}</li>`).join('');
   elements.tutorialDots.innerHTML = tutorialSteps.map((_, index) => `<span class="${index === state.tutorialStep ? 'active' : ''}" aria-label="Step ${index + 1}${index === state.tutorialStep ? ', current step' : ''}"></span>`).join('');
   elements.tutorialBack.hidden = state.tutorialStep === 0;
-  elements.tutorialNext.textContent = state.tutorialStep === tutorialSteps.length - 1 ? 'Get started' : 'Next';
+  elements.tutorialNext.textContent = state.tutorialStep === tutorialSteps.length - 1 ? 'Finish tour' : 'Next';
+  elements.tutorialDialog.hidden = false;
+  requestAnimationFrame(() => {
+    const target = document.querySelector(step.target);
+    if (!target) return;
+    target.classList.add('tutorial-highlight');
+    target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+    requestAnimationFrame(() => {
+      positionTutorialCard(target);
+      elements.tutorialNext.focus({ preventScroll: true });
+    });
+  });
+}
+
+function positionTutorialCard(target = document.querySelector(tutorialSteps[state.tutorialStep]?.target)) {
+  if (elements.tutorialDialog.hidden || !target) return;
+  const card = elements.tutorialCard;
+  const targetRect = target.getBoundingClientRect();
+  const margin = 16;
+  card.style.width = `${Math.min(420, window.innerWidth - (margin * 2))}px`;
+  if (window.innerWidth <= 600) {
+    card.style.left = `${margin}px`;
+    card.style.right = 'auto';
+    card.style.top = 'auto';
+    card.style.bottom = `${margin}px`;
+    const cardRect = card.getBoundingClientRect();
+    if (targetRect.bottom > cardRect.top - 18) {
+      window.scrollBy({ top: targetRect.bottom - cardRect.top + 18, behavior: 'auto' });
+    }
+    return;
+  }
+  card.style.bottom = 'auto';
+  const cardRect = card.getBoundingClientRect();
+  const gap = 14;
+  const fitsBelow = targetRect.bottom + gap + cardRect.height <= window.innerHeight - margin;
+  const fitsAbove = targetRect.top - gap - cardRect.height >= margin;
+  let top;
+  let left;
+  if (fitsBelow || fitsAbove) {
+    top = fitsBelow ? targetRect.bottom + gap : targetRect.top - cardRect.height - gap;
+    left = Math.max(margin, Math.min(targetRect.left, window.innerWidth - cardRect.width - margin));
+  } else {
+    top = Math.max(margin, Math.min(
+      targetRect.top + ((targetRect.height - cardRect.height) / 2),
+      window.innerHeight - cardRect.height - margin
+    ));
+    if (targetRect.left >= cardRect.width + gap + margin) left = targetRect.left - cardRect.width - gap;
+    else if (window.innerWidth - targetRect.right >= cardRect.width + gap + margin) left = targetRect.right + gap;
+    else left = Math.max(margin, window.innerWidth - cardRect.width - margin);
+  }
+  card.style.top = `${top}px`;
+  card.style.left = `${left}px`;
+  card.style.right = 'auto';
 }
 
 function openTutorial() {
   state.tutorialStep = 0;
+  document.body.classList.add('tutorial-active');
   renderTutorial();
-  if (!elements.tutorialDialog.open) elements.tutorialDialog.showModal();
+}
+
+function hideTutorial() {
+  document.querySelectorAll('.tutorial-highlight').forEach((node) => node.classList.remove('tutorial-highlight'));
+  document.body.classList.remove('tutorial-active');
+  elements.tutorialDialog.hidden = true;
 }
 
 async function completeTutorial() {
@@ -680,7 +750,7 @@ async function completeTutorial() {
       body: JSON.stringify({ type: 'tutorial', completed: true })
     });
     state.tutorialCompleted = true;
-    elements.tutorialDialog.close();
+    hideTutorial();
   } catch (error) {
     showMessage(error.message);
   } finally {
@@ -1231,9 +1301,13 @@ elements.tutorialNext.addEventListener('click', () => {
   state.tutorialStep += 1;
   renderTutorial();
 });
-elements.tutorialDialog.addEventListener('cancel', (event) => {
-  event.preventDefault();
-  completeTutorial();
+window.addEventListener('resize', () => positionTutorialCard());
+window.addEventListener('scroll', () => positionTutorialCard(), { passive: true });
+document.addEventListener('keydown', (event) => {
+  if (elements.tutorialDialog.hidden) return;
+  if (event.key === 'Escape') completeTutorial();
+  if (event.key === 'ArrowRight') elements.tutorialNext.click();
+  if (event.key === 'ArrowLeft' && state.tutorialStep > 0) elements.tutorialBack.click();
 });
 
 document.querySelector('#signin-tab').addEventListener('click', () => setAuthMode('signin'));
