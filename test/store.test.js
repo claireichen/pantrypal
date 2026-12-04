@@ -50,6 +50,7 @@ test('SQLite store persists recipes, shopping items, and notification settings',
   });
   await store.createShoppingItem('local-user', { id: 'shopping-carrot', name: 'Carrot', done: false });
   await store.updateNotificationSettings('local-user', { days: 5, inApp: true, browser: true });
+  await store.updateTutorialStatus('local-user', true);
 
   let data = await store.getUserData('local-user');
   assert.equal(data.customRecipes[0].name, 'Soup');
@@ -57,6 +58,7 @@ test('SQLite store persists recipes, shopping items, and notification settings',
   assert.equal(data.customRecipes[0].image, 'https://example.com/soup.webp');
   assert.equal(data.shopping[0].done, false);
   assert.deepEqual(data.notificationSettings, { days: 5, inApp: true, browser: true });
+  assert.equal(data.tutorialCompleted, true);
 
   assert.equal(await store.updateShoppingItem('local-user', 'shopping-carrot', true), true);
   data = await store.getUserData('local-user');

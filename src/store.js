@@ -73,6 +73,7 @@ function createSqliteStore(databasePath) {
       notification_days INTEGER NOT NULL DEFAULT 3,
       in_app_notifications INTEGER NOT NULL DEFAULT 1,
       browser_notifications INTEGER NOT NULL DEFAULT 0,
+      tutorial_completed INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
@@ -80,6 +81,8 @@ function createSqliteStore(databasePath) {
   if (!recipeColumns.includes('image_url')) db.exec("ALTER TABLE custom_recipes ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
   const itemColumns = db.prepare('PRAGMA table_info(items)').all().map((column) => column.name);
   if (!itemColumns.includes('category')) db.exec('ALTER TABLE items ADD COLUMN category TEXT');
+  const settingsColumns = db.prepare('PRAGMA table_info(app_settings)').all().map((column) => column.name);
+  if (!settingsColumns.includes('tutorial_completed')) db.exec('ALTER TABLE app_settings ADD COLUMN tutorial_completed INTEGER NOT NULL DEFAULT 0');
 
   const listStatement = db.prepare(`
     SELECT * FROM items
@@ -121,6 +124,11 @@ function createSqliteStore(databasePath) {
       browser_notifications = excluded.browser_notifications,
       updated_at = CURRENT_TIMESTAMP
   `);
+  const updateTutorialStatement = db.prepare(`
+    INSERT INTO app_settings (id, tutorial_completed, updated_at)
+    VALUES (1, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(id) DO UPDATE SET tutorial_completed = excluded.tutorial_completed, updated_at = CURRENT_TIMESTAMP
+  `);
 
   function getSettings() {
     const row = getSettingsStatement.get();
@@ -154,7 +162,8 @@ function createSqliteStore(databasePath) {
       return {
         customRecipes: listRecipesStatement.all().map(mapRecipeRow),
         shopping: listShoppingStatement.all().map(mapShoppingRow),
-        notificationSettings: getSettings()
+        notificationSettings: getSettings(),
+        tutorialCompleted: Boolean(getSettingsStatement.get()?.tutorial_completed)
       };
     },
     async createRecipe(_userId, recipe) {
@@ -184,6 +193,10 @@ function createSqliteStore(databasePath) {
     async updateNotificationSettings(_userId, settings) {
       updateSettingsStatement.run(settings.days, settings.inApp ? 1 : 0, settings.browser ? 1 : 0);
       return settings;
+    },
+    async updateTutorialStatus(_userId, completed) {
+      updateTutorialStatement.run(completed ? 1 : 0);
+      return completed;
     },
     async claimLegacyData() {
       return false;
@@ -269,7 +282,8 @@ function createSupabaseStore(url, serviceRoleKey) {
           days: Number(settings.notification_days),
           inApp: settings.in_app_notifications,
           browser: settings.browser_notifications
-        } : { ...defaultNotificationSettings }
+        } : { ...defaultNotificationSettings },
+        tutorialCompleted: settings?.tutorial_completed === true
       };
     },
     async createRecipe(userId, recipe) {
@@ -331,6 +345,14 @@ function createSupabaseStore(url, serviceRoleKey) {
       });
       const row = rows[0];
       return { days: Number(row.notification_days), inApp: row.in_app_notifications, browser: row.browser_notifications };
+    },
+    async updateTutorialStatus(userId, completed) {
+      const rows = await request('app_settings', '?on_conflict=user_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({ id: 1, user_id: userId, tutorial_completed: completed, updated_at: new Date().toISOString() })
+      });
+      return rows[0]?.tutorial_completed === true;
     },
     async claimLegacyData(userId) {
       const updateOwner = (table) => request(table, '?user_id=is.null', {

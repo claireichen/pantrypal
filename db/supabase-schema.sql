@@ -47,9 +47,11 @@ create table if not exists public.app_settings (
   notification_days smallint not null default 3 check (notification_days in (1, 3, 5, 7)),
   in_app_notifications boolean not null default true,
   browser_notifications boolean not null default false,
+  tutorial_completed boolean not null default false,
   updated_at timestamptz not null default now()
 );
 alter table public.app_settings add column if not exists user_id uuid references auth.users(id) on delete cascade;
+alter table public.app_settings add column if not exists tutorial_completed boolean not null default false;
 
 alter table public.custom_recipes drop constraint if exists custom_recipes_pkey;
 alter table public.shopping_items drop constraint if exists shopping_items_pkey;

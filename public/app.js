@@ -10,6 +10,8 @@ const state = {
   recipeFetchToken: 0,
   selectedRecipeId: null,
   shoppingTransferId: null,
+  tutorialCompleted: false,
+  tutorialStep: 0,
   notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false }),
   authEnabled: false,
   authMode: 'signin',
@@ -90,7 +92,16 @@ const elements = {
   signedOutPanel: document.querySelector('#signed-out-panel'),
   signedInPanel: document.querySelector('#signed-in-panel'),
   signedInEmail: document.querySelector('#signed-in-email'),
-  closeAuth: document.querySelector('#close-auth')
+  closeAuth: document.querySelector('#close-auth'),
+  tutorialDialog: document.querySelector('#tutorial-dialog'),
+  tutorialProgress: document.querySelector('#tutorial-progress'),
+  tutorialVisual: document.querySelector('#tutorial-visual'),
+  tutorialTitle: document.querySelector('#tutorial-title'),
+  tutorialDescription: document.querySelector('#tutorial-description'),
+  tutorialPoints: document.querySelector('#tutorial-points'),
+  tutorialDots: document.querySelector('#tutorial-dots'),
+  tutorialBack: document.querySelector('#tutorial-back'),
+  tutorialNext: document.querySelector('#tutorial-next')
 };
 
 const locationDetails = {
@@ -125,6 +136,32 @@ const categoryKeywords = {
 };
 
 const commonStaples = ['water', 'salt', 'pepper', 'oil', 'sugar'];
+const tutorialSteps = [
+  {
+    visual: 'P',
+    title: 'Your food, all in one place',
+    description: 'PantryPal helps you see what you have, use ingredients before they expire, and plan what to cook next.',
+    points: ['Inventory across your refrigerator, freezer, and pantry', 'One account keeps everything available across devices']
+  },
+  {
+    visual: '◫',
+    title: 'Build your inventory',
+    description: 'Add each ingredient with the details that make it easy to find and use.',
+    points: ['Choose its storage location and ingredient type', 'Add quantities and expiration dates for timely reminders', 'Search or filter whenever you need a quick answer']
+  },
+  {
+    visual: '◒',
+    title: 'Cook with what you have',
+    description: 'Recipe recommendations compare live recipes with your entire inventory.',
+    points: ['See which meals you can make now', 'Prioritize ingredients that expire soon', 'Save your own recipes and update quantities after cooking']
+  },
+  {
+    visual: '+',
+    title: 'Shop only for what is missing',
+    description: 'Turn recipe gaps into a focused shopping list, then move purchased food into inventory.',
+    points: ['Add missing recipe ingredients in one tap', 'Check off purchases as you shop', 'Start by adding your first ingredient']
+  }
+];
 let recipePreviewUrl = '';
 
 function escapeHtml(value) {
@@ -616,6 +653,41 @@ function showMessage(text, type = 'error') {
   }, 4000);
 }
 
+function renderTutorial() {
+  const step = tutorialSteps[state.tutorialStep];
+  elements.tutorialProgress.textContent = `Step ${state.tutorialStep + 1} of ${tutorialSteps.length}`;
+  elements.tutorialVisual.textContent = step.visual;
+  elements.tutorialTitle.textContent = step.title;
+  elements.tutorialDescription.textContent = step.description;
+  elements.tutorialPoints.innerHTML = step.points.map((point) => `<li><span aria-hidden="true">✓</span>${escapeHtml(point)}</li>`).join('');
+  elements.tutorialDots.innerHTML = tutorialSteps.map((_, index) => `<span class="${index === state.tutorialStep ? 'active' : ''}" aria-label="Step ${index + 1}${index === state.tutorialStep ? ', current step' : ''}"></span>`).join('');
+  elements.tutorialBack.hidden = state.tutorialStep === 0;
+  elements.tutorialNext.textContent = state.tutorialStep === tutorialSteps.length - 1 ? 'Get started' : 'Next';
+}
+
+function openTutorial() {
+  state.tutorialStep = 0;
+  renderTutorial();
+  if (!elements.tutorialDialog.open) elements.tutorialDialog.showModal();
+}
+
+async function completeTutorial() {
+  elements.tutorialNext.disabled = true;
+  try {
+    await request('/api/user-data', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'tutorial', completed: true })
+    });
+    state.tutorialCompleted = true;
+    elements.tutorialDialog.close();
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    elements.tutorialNext.disabled = false;
+  }
+}
+
 async function authRequest(body, token = '') {
   const response = await fetch('/api/auth', {
     method: 'POST',
@@ -740,12 +812,14 @@ async function loadUserData() {
     state.customRecipes = Array.isArray(payload.customRecipes) ? payload.customRecipes : [];
     state.shopping = Array.isArray(payload.shopping) ? payload.shopping : [];
     state.notificationSettings = payload.notificationSettings || { days: 3, inApp: true, browser: false };
+    state.tutorialCompleted = payload.tutorialCompleted === true;
     localStorage.removeItem('pantrypal-recipes');
     localStorage.removeItem('pantrypal-shopping');
     localStorage.removeItem('pantrypal-notifications');
     localStorage.setItem('pantrypal-cloud-migrated', 'true');
     renderShopping();
     renderExpirationAlert();
+    if (!state.tutorialCompleted) openTutorial();
   } catch {
     showMessage('Cloud-saved recipes, shopping items, and settings are temporarily unavailable.');
   }
@@ -1140,6 +1214,26 @@ elements.notificationForm.addEventListener('submit', async (event) => {
   } catch (error) {
     showMessage(error.message);
   }
+});
+
+document.querySelector('#open-tutorial').addEventListener('click', openTutorial);
+document.querySelector('#close-tutorial').addEventListener('click', completeTutorial);
+document.querySelector('#skip-tutorial').addEventListener('click', completeTutorial);
+elements.tutorialBack.addEventListener('click', () => {
+  state.tutorialStep = Math.max(0, state.tutorialStep - 1);
+  renderTutorial();
+});
+elements.tutorialNext.addEventListener('click', () => {
+  if (state.tutorialStep === tutorialSteps.length - 1) {
+    completeTutorial();
+    return;
+  }
+  state.tutorialStep += 1;
+  renderTutorial();
+});
+elements.tutorialDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  completeTutorial();
 });
 
 document.querySelector('#signin-tab').addEventListener('click', () => setAuthMode('signin'));

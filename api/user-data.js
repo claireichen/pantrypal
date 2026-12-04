@@ -83,6 +83,9 @@ async function handler(req, res) {
       if (body.type === 'settings') {
         return send(res, 200, { settings: await database.updateNotificationSettings(user.id, validateNotificationSettings(body.settings)) });
       }
+      if (body.type === 'tutorial') {
+        return send(res, 200, { tutorialCompleted: await database.updateTutorialStatus(user.id, body.completed === true) });
+      }
       return send(res, 400, { error: 'Choose a valid data type.' });
     }
 
