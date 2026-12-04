@@ -11,7 +11,7 @@ PantryPal is a responsive household food inventory for refrigerator, freezer, an
 - Record quantity, unit, expiration date, and notes
 - Highlight expired items and food that should be used within seven days
 - Configure expiration reminders with in-app alerts and optional daily browser notifications
-- Filter by storage location and search by ingredient
+- Filter by storage location or ingredient type, and search by ingredient
 - Recommend recipes using food across all storage locations
 - Prioritize recipes that use ingredients nearing expiration
 - Add missing ingredients to a persistent cloud-saved shopping list

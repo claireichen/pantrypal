@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=feature-tabs">
-    <script src="/app.js?v=feature-tabs" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=category-filter">
+    <script src="/app.js?v=category-filter" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -99,11 +99,29 @@
             </label>
           </div>
 
-          <div class="filters" aria-label="Filter by storage location">
-            <button class="filter active" data-location="all" type="button">All <span id="all-badge">0</span></button>
-            <button class="filter" data-location="refrigerator" type="button">Refrigerator <span id="refrigerator-badge">0</span></button>
-            <button class="filter" data-location="freezer" type="button">Freezer <span id="freezer-badge">0</span></button>
-            <button class="filter" data-location="pantry" type="button">Pantry <span id="pantry-badge">0</span></button>
+          <div class="inventory-filters">
+            <div class="filters" aria-label="Filter by storage location">
+              <button class="filter active" data-location="all" type="button">All <span id="all-badge">0</span></button>
+              <button class="filter" data-location="refrigerator" type="button">Refrigerator <span id="refrigerator-badge">0</span></button>
+              <button class="filter" data-location="freezer" type="button">Freezer <span id="freezer-badge">0</span></button>
+              <button class="filter" data-location="pantry" type="button">Pantry <span id="pantry-badge">0</span></button>
+            </div>
+            <label class="category-filter">
+              <span>Ingredient type</span>
+              <select id="category-filter">
+                <option value="all">All types</option>
+                <option value="vegetables">Vegetables</option>
+                <option value="fruit">Fruit</option>
+                <option value="meat">Meat</option>
+                <option value="seafood">Seafood</option>
+                <option value="dairy">Dairy &amp; eggs</option>
+                <option value="grains">Grains &amp; bread</option>
+                <option value="pantry-staples">Pantry staples</option>
+                <option value="snacks">Snacks</option>
+                <option value="beverages">Beverages</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
           </div>
 
           <div id="item-list" class="item-list" aria-live="polite"></div>
@@ -199,6 +217,25 @@
             </select>
             <small class="field-error" data-error-for="location"></small>
           </label>
+          <label class="field">
+            <span>Ingredient type</span>
+            <select id="category" name="category" required>
+              <option value="vegetables">Vegetables</option>
+              <option value="fruit">Fruit</option>
+              <option value="meat">Meat</option>
+              <option value="seafood">Seafood</option>
+              <option value="dairy">Dairy &amp; eggs</option>
+              <option value="grains">Grains &amp; bread</option>
+              <option value="pantry-staples">Pantry staples</option>
+              <option value="snacks">Snacks</option>
+              <option value="beverages">Beverages</option>
+              <option value="other">Other</option>
+            </select>
+            <small class="field-error" data-error-for="category"></small>
+          </label>
+        </div>
+
+        <div class="field-row">
           <label class="field">
             <span>Expiration date</span>
             <input id="expirationDate" name="expirationDate" type="date">

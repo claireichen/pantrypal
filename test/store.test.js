@@ -16,13 +16,14 @@ test('SQLite store creates, updates, lists, and removes items', async (t) => {
   });
 
   const created = await store.create('local-user', {
-    name: 'Black beans', location: 'pantry', quantity: 2, unit: 'can', expirationDate: null, notes: ''
+    name: 'Black beans', location: 'pantry', category: 'pantry-staples', quantity: 2, unit: 'can', expirationDate: null, notes: ''
   });
   assert.equal(created.name, 'Black beans');
+  assert.equal(created.category, 'pantry-staples');
   assert.equal((await store.list('local-user')).length, 1);
 
   const updated = await store.update('local-user', created.id, {
-    name: 'Black beans', location: 'pantry', quantity: 1, unit: 'can', expirationDate: '2027-01-01', notes: 'One can left'
+    name: 'Black beans', location: 'pantry', category: 'pantry-staples', quantity: 1, unit: 'can', expirationDate: '2027-01-01', notes: 'One can left'
   });
   assert.equal(updated.quantity, 1);
   assert.equal(updated.notes, 'One can left');

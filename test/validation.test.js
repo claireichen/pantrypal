@@ -14,6 +14,7 @@ test('accepts a valid refrigerator item', () => {
   const result = validateItem({
     name: 'Baby spinach',
     location: 'refrigerator',
+    category: 'vegetables',
     quantity: 1,
     unit: 'bag',
     expirationDate: '2026-10-20',
@@ -21,6 +22,7 @@ test('accepts a valid refrigerator item', () => {
   });
   assert.equal(result.valid, true);
   assert.equal(result.item.name, 'Baby spinach');
+  assert.equal(result.item.category, 'vegetables');
 });
 
 test('accepts pantry and freezer locations', () => {
@@ -29,9 +31,9 @@ test('accepts pantry and freezer locations', () => {
 });
 
 test('rejects missing and invalid fields', () => {
-  const result = validateItem({ name: '', location: 'garage', quantity: 0, unit: 'bucket' });
+  const result = validateItem({ name: '', location: 'garage', category: 'dessert', quantity: 0, unit: 'bucket' });
   assert.equal(result.valid, false);
-  assert.deepEqual(Object.keys(result.errors).sort(), ['location', 'name', 'quantity', 'unit']);
+  assert.deepEqual(Object.keys(result.errors).sort(), ['category', 'location', 'name', 'quantity', 'unit']);
 });
 
 test('parses positive integer IDs only', () => {

@@ -1,6 +1,7 @@
 'use strict';
 
 const LOCATIONS = new Set(['refrigerator', 'freezer', 'pantry']);
+const CATEGORIES = new Set(['vegetables', 'fruit', 'meat', 'seafood', 'dairy', 'grains', 'pantry-staples', 'snacks', 'beverages', 'other']);
 const UNITS = new Set(['item', 'oz', 'lb', 'g', 'kg', 'cup', 'can', 'bottle', 'box', 'bag']);
 
 function cleanText(value, maxLength) {
@@ -12,6 +13,7 @@ function validateItem(input = {}) {
   const item = {
     name: cleanText(input.name, 80),
     location: cleanText(input.location, 20).toLowerCase(),
+    category: cleanText(input.category || 'other', 30).toLowerCase(),
     quantity: Number(input.quantity),
     unit: cleanText(input.unit, 20).toLowerCase(),
     expirationDate: input.expirationDate ? cleanText(input.expirationDate, 10) : null,
@@ -21,6 +23,7 @@ function validateItem(input = {}) {
   const errors = {};
   if (!item.name) errors.name = 'Enter an ingredient name.';
   if (!LOCATIONS.has(item.location)) errors.location = 'Choose a valid storage location.';
+  if (!CATEGORIES.has(item.category)) errors.category = 'Choose a valid ingredient type.';
   if (!Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 100000) {
     errors.quantity = 'Quantity must be greater than zero.';
   }
@@ -91,6 +94,7 @@ function validateNotificationSettings(input = {}) {
 
 module.exports = {
   LOCATIONS,
+  CATEGORIES,
   UNITS,
   validateItem,
   parseId,

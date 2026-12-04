@@ -9,6 +9,7 @@ function mapRow(row) {
     id: Number(row.id),
     name: row.name,
     location: row.location,
+    category: row.category || '',
     quantity: Number(row.quantity),
     unit: row.unit,
     expirationDate: row.expiration_date,
@@ -45,6 +46,7 @@ function createSqliteStore(databasePath) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       location TEXT NOT NULL CHECK (location IN ('refrigerator', 'freezer', 'pantry')),
+      category TEXT CHECK (category IN ('vegetables', 'fruit', 'meat', 'seafood', 'dairy', 'grains', 'pantry-staples', 'snacks', 'beverages', 'other')),
       quantity REAL NOT NULL CHECK (quantity > 0),
       unit TEXT NOT NULL,
       expiration_date TEXT,
@@ -76,6 +78,8 @@ function createSqliteStore(databasePath) {
   `);
   const recipeColumns = db.prepare('PRAGMA table_info(custom_recipes)').all().map((column) => column.name);
   if (!recipeColumns.includes('image_url')) db.exec("ALTER TABLE custom_recipes ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
+  const itemColumns = db.prepare('PRAGMA table_info(items)').all().map((column) => column.name);
+  if (!itemColumns.includes('category')) db.exec('ALTER TABLE items ADD COLUMN category TEXT');
 
   const listStatement = db.prepare(`
     SELECT * FROM items
@@ -83,12 +87,12 @@ function createSqliteStore(databasePath) {
   `);
   const getStatement = db.prepare('SELECT * FROM items WHERE id = ?');
   const insertStatement = db.prepare(`
-    INSERT INTO items (name, location, quantity, unit, expiration_date, notes)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO items (name, location, category, quantity, unit, expiration_date, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
   const updateStatement = db.prepare(`
     UPDATE items
-    SET name = ?, location = ?, quantity = ?, unit = ?, expiration_date = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+    SET name = ?, location = ?, category = ?, quantity = ?, unit = ?, expiration_date = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `);
   const deleteStatement = db.prepare('DELETE FROM items WHERE id = ?');
@@ -133,13 +137,13 @@ function createSqliteStore(databasePath) {
     },
     async create(_userId, item) {
       const result = insertStatement.run(
-        item.name, item.location, item.quantity, item.unit, item.expirationDate, item.notes
+        item.name, item.location, item.category, item.quantity, item.unit, item.expirationDate, item.notes
       );
       return mapRow(getStatement.get(Number(result.lastInsertRowid)));
     },
     async update(_userId, id, item) {
       const result = updateStatement.run(
-        item.name, item.location, item.quantity, item.unit, item.expirationDate, item.notes, id
+        item.name, item.location, item.category, item.quantity, item.unit, item.expirationDate, item.notes, id
       );
       return result.changes ? mapRow(getStatement.get(id)) : null;
     },
@@ -215,6 +219,7 @@ function createSupabaseStore(url, serviceRoleKey) {
     user_id: userId,
     name: item.name,
     location: item.location,
+    category: item.category,
     quantity: item.quantity,
     unit: item.unit,
     expiration_date: item.expirationDate,

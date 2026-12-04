@@ -1,7 +1,7 @@
 'use strict';
 
 const state = {
-  items: [], location: 'all', search: '', deleteId: null,
+  items: [], location: 'all', category: 'all', search: '', deleteId: null,
   availableOnly: false,
   customRecipes: readLocal('pantrypal-recipes', []),
   shopping: readLocal('pantrypal-shopping', []),
@@ -32,6 +32,8 @@ const elements = {
   id: document.querySelector('#item-id'),
   name: document.querySelector('#name'),
   location: document.querySelector('#location'),
+  category: document.querySelector('#category'),
+  categoryFilter: document.querySelector('#category-filter'),
   quantity: document.querySelector('#quantity'),
   unit: document.querySelector('#unit'),
   expirationDate: document.querySelector('#expirationDate'),
@@ -97,6 +99,31 @@ const locationDetails = {
   pantry: { label: 'Pantry', icon: '◫' }
 };
 
+const categoryDetails = {
+  vegetables: { label: 'Vegetables', icon: '◉' },
+  fruit: { label: 'Fruit', icon: '●' },
+  meat: { label: 'Meat', icon: '◆' },
+  seafood: { label: 'Seafood', icon: '≈' },
+  dairy: { label: 'Dairy & eggs', icon: '○' },
+  grains: { label: 'Grains & bread', icon: '▧' },
+  'pantry-staples': { label: 'Pantry staples', icon: '◇' },
+  snacks: { label: 'Snacks', icon: '✦' },
+  beverages: { label: 'Beverages', icon: '◒' },
+  other: { label: 'Other', icon: '·' }
+};
+
+const categoryKeywords = {
+  vegetables: ['spinach', 'lettuce', 'kale', 'carrot', 'onion', 'garlic', 'broccoli', 'pepper', 'tomato', 'potato', 'mushroom', 'celery', 'cucumber', 'zucchini', 'cabbage', 'corn', 'pea', 'bean sprout'],
+  fruit: ['apple', 'banana', 'orange', 'lemon', 'lime', 'berry', 'berries', 'grape', 'mango', 'avocado', 'peach', 'pear', 'melon', 'pineapple'],
+  meat: ['chicken', 'beef', 'pork', 'turkey', 'lamb', 'bacon', 'sausage', 'ham', 'steak'],
+  seafood: ['fish', 'salmon', 'tuna', 'shrimp', 'prawn', 'crab', 'lobster', 'cod', 'tilapia'],
+  dairy: ['milk', 'cheese', 'yogurt', 'butter', 'cream', 'egg'],
+  grains: ['bread', 'rice', 'pasta', 'noodle', 'oat', 'flour', 'tortilla', 'cereal', 'quinoa'],
+  'pantry-staples': ['oil', 'vinegar', 'salt', 'sugar', 'spice', 'sauce', 'broth', 'stock', 'bean', 'lentil', 'chickpea', 'tapioca'],
+  snacks: ['chip', 'cracker', 'cookie', 'popcorn', 'chocolate', 'candy', 'nut'],
+  beverages: ['juice', 'soda', 'coffee', 'tea', 'water', 'drink']
+};
+
 const commonStaples = ['water', 'salt', 'pepper', 'oil', 'sugar'];
 let recipePreviewUrl = '';
 
@@ -153,6 +180,15 @@ function normalizeSession(payload, fallbackUser) {
 
 function normalized(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function inferCategory(name) {
+  const value = normalized(name);
+  return Object.entries(categoryKeywords).find(([, keywords]) => keywords.some((keyword) => value.includes(keyword)))?.[0] || 'other';
+}
+
+function itemCategory(item) {
+  return categoryDetails[item.category] ? item.category : inferCategory(item.name);
 }
 
 function ingredientMatches(itemName, ingredient) {
@@ -322,8 +358,9 @@ function filteredItems() {
   const query = state.search.toLowerCase();
   return state.items.filter((item) => {
     const locationMatch = state.location === 'all' || item.location === state.location;
+    const categoryMatch = state.category === 'all' || itemCategory(item) === state.category;
     const textMatch = !query || item.name.toLowerCase().includes(query) || item.notes.toLowerCase().includes(query);
-    return locationMatch && textMatch;
+    return locationMatch && categoryMatch && textMatch;
   });
 }
 
@@ -332,12 +369,13 @@ function render() {
   elements.list.innerHTML = items.map((item) => {
     const status = dateStatus(item.expirationDate);
     const location = locationDetails[item.location];
+    const category = categoryDetails[itemCategory(item)];
     return `
       <article class="item-card">
         <div class="location-icon" title="${location.label}" aria-hidden="true">${location.icon}</div>
         <div class="item-content">
           <h3>${escapeHtml(item.name)}</h3>
-          <p class="item-meta">${escapeHtml(formatQuantity(item))} · ${location.label}</p>
+          <p class="item-meta">${escapeHtml(formatQuantity(item))} · ${location.label} · <span class="item-category">${category.icon} ${category.label}</span></p>
           ${item.notes ? `<p class="item-note">${escapeHtml(item.notes)}</p>` : ''}
           <span class="item-status ${status.className}">${status.label}</span>
         </div>
@@ -756,6 +794,7 @@ function openForm(item, shoppingTransferId = null) {
   elements.id.value = item?.id || '';
   elements.name.value = item?.name || '';
   elements.location.value = item?.location || 'refrigerator';
+  elements.category.value = item ? itemCategory(item) : inferCategory(item?.name);
   elements.quantity.value = item?.quantity || 1;
   elements.unit.value = item?.unit || 'item';
   elements.expirationDate.value = item?.expirationDate || '';
@@ -780,6 +819,7 @@ elements.form.addEventListener('submit', async (event) => {
     id: elements.id.value || undefined,
     name: elements.name.value,
     location: elements.location.value,
+    category: elements.category.value,
     quantity: elements.quantity.value,
     unit: elements.unit.value,
     expirationDate: elements.expirationDate.value || null,
@@ -844,6 +884,17 @@ document.querySelectorAll('.filter').forEach((button) => {
     state.location = button.dataset.location;
     render();
   });
+});
+
+elements.categoryFilter.addEventListener('change', () => {
+  state.category = elements.categoryFilter.value;
+  render();
+});
+
+elements.name.addEventListener('blur', () => {
+  if (!elements.id.value && elements.category.value === 'other') {
+    elements.category.value = inferCategory(elements.name.value);
+  }
 });
 
 elements.search.addEventListener('input', () => {
