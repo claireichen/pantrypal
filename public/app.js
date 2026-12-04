@@ -1,7 +1,7 @@
 'use strict';
 
 const state = {
-  items: [], location: 'all', category: 'all', search: '', deleteId: null,
+  items: [], location: 'all', category: 'all', sort: 'expiration', lowStockOnly: false, search: '', deleteId: null,
   availableOnly: false,
   customRecipes: readLocal('pantrypal-recipes', []),
   shopping: readLocal('pantrypal-shopping', []),
@@ -15,7 +15,7 @@ const state = {
   notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false }),
   authEnabled: false,
   authMode: 'signin',
-  activeTab: ['inventory', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
+  activeTab: ['inventory', 'insights', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
     ? localStorage.getItem('pantrypal-active-tab')
     : 'inventory',
   session: readSession()
@@ -36,9 +36,14 @@ const elements = {
   location: document.querySelector('#location'),
   category: document.querySelector('#category'),
   categoryFilter: document.querySelector('#category-filter'),
+  inventorySort: document.querySelector('#inventory-sort'),
+  lowStockOnly: document.querySelector('#low-stock-only'),
   quantity: document.querySelector('#quantity'),
   unit: document.querySelector('#unit'),
   expirationDate: document.querySelector('#expirationDate'),
+  expirationSuggestion: document.querySelector('#expiration-suggestion'),
+  expirationSuggestionCopy: document.querySelector('#expiration-suggestion-copy'),
+  useExpirationSuggestion: document.querySelector('#use-expiration-suggestion'),
   notes: document.querySelector('#notes'),
   save: document.querySelector('.save-button'),
   deleteName: document.querySelector('#delete-name'),
@@ -135,6 +140,14 @@ const categoryKeywords = {
   beverages: ['juice', 'soda', 'coffee', 'tea', 'water', 'drink']
 };
 
+const shelfLifeDays = {
+  refrigerator: { vegetables: 7, fruit: 7, meat: 3, seafood: 2, dairy: 10, grains: 14, 'pantry-staples': 30, snacks: 30, beverages: 14, other: 7 },
+  freezer: { vegetables: 240, fruit: 180, meat: 180, seafood: 120, dairy: 60, grains: 90, 'pantry-staples': 180, snacks: 120, beverages: 120, other: 90 },
+  pantry: { vegetables: 14, fruit: 14, meat: 7, seafood: 3, dairy: 14, grains: 180, 'pantry-staples': 365, snacks: 120, beverages: 180, other: 60 }
+};
+
+const lowStockThresholds = { item: 2, oz: 8, lb: 1, g: 250, kg: 0.5, cup: 1, can: 1, bottle: 1, box: 1, bag: 1 };
+
 const commonStaples = ['water', 'salt', 'pepper', 'oil', 'sugar'];
 const tutorialSteps = [
   {
@@ -150,6 +163,13 @@ const tutorialSteps = [
     visual: '⌕',
     title: 'Find exactly what you have',
     description: 'Filter inventory by refrigerator, freezer, pantry, or ingredient type. Search works alongside these filters.'
+  },
+  {
+    target: '#insights-tab',
+    tab: 'insights',
+    visual: '↗',
+    title: 'Understand your inventory',
+    description: 'The Insights tab summarizes expiration risk, category balance, and ingredients that are running low.'
   },
   {
     target: '#recipes-tab',
@@ -237,6 +257,38 @@ function inferCategory(name) {
 
 function itemCategory(item) {
   return categoryDetails[item.category] ? item.category : inferCategory(item.name);
+}
+
+function isLowStock(item) {
+  const threshold = lowStockThresholds[item.unit] ?? 1;
+  return Number(item.quantity) <= threshold;
+}
+
+function dateInputValue(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function expirationSuggestion() {
+  const location = elements.location.value || 'refrigerator';
+  const category = categoryDetails[elements.category.value] ? elements.category.value : inferCategory(elements.name.value);
+  const days = shelfLifeDays[location]?.[category] || 7;
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return { date: dateInputValue(date), days, location, category };
+}
+
+function updateExpirationSuggestion() {
+  if (elements.expirationDate.value) {
+    elements.expirationSuggestion.hidden = true;
+    return;
+  }
+  const suggestion = expirationSuggestion();
+  const location = locationDetails[suggestion.location]?.label.toLowerCase() || suggestion.location;
+  const label = new Date(`${suggestion.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  elements.expirationSuggestionCopy.textContent = `${label} · about ${suggestion.days} days in the ${location}`;
+  elements.useExpirationSuggestion.dataset.date = suggestion.date;
+  elements.expirationSuggestion.hidden = false;
 }
 
 function ingredientMatches(itemName, ingredient) {
@@ -407,9 +459,55 @@ function filteredItems() {
   return state.items.filter((item) => {
     const locationMatch = state.location === 'all' || item.location === state.location;
     const categoryMatch = state.category === 'all' || itemCategory(item) === state.category;
+    const stockMatch = !state.lowStockOnly || isLowStock(item);
     const textMatch = !query || item.name.toLowerCase().includes(query) || item.notes.toLowerCase().includes(query);
-    return locationMatch && categoryMatch && textMatch;
+    return locationMatch && categoryMatch && stockMatch && textMatch;
+  }).sort((a, b) => {
+    if (state.sort === 'recent') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    if (state.sort === 'name') return a.name.localeCompare(b.name);
+    if (state.sort === 'quantity') return Number(a.quantity) - Number(b.quantity) || a.name.localeCompare(b.name);
+    if (state.sort === 'category') return itemCategory(a).localeCompare(itemCategory(b)) || a.name.localeCompare(b.name);
+    const dayA = daysUntilExpiration(a.expirationDate);
+    const dayB = daysUntilExpiration(b.expirationDate);
+    return (dayA ?? Number.MAX_SAFE_INTEGER) - (dayB ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name);
   });
+}
+
+function renderInsights() {
+  const items = state.items;
+  const withDays = items.map((item) => ({ ...item, daysLeft: daysUntilExpiration(item.expirationDate) }));
+  const expiringWeek = withDays.filter((item) => item.daysLeft !== null && item.daysLeft >= 0 && item.daysLeft <= 7).length;
+  const lowStock = items.filter(isLowStock);
+  const healthy = withDays.filter((item) => item.daysLeft === null || item.daysLeft > 7).length;
+  const dated = items.filter((item) => item.expirationDate).length;
+  document.querySelector('#insight-health').textContent = `${items.length ? Math.round((healthy / items.length) * 100) : 100}%`;
+  document.querySelector('#insight-week').textContent = expiringWeek;
+  document.querySelector('#insight-low').textContent = lowStock.length;
+  document.querySelector('#insight-dated').textContent = `${items.length ? Math.round((dated / items.length) * 100) : 0}%`;
+
+  const timeline = [
+    ['Expired', withDays.filter((item) => item.daysLeft !== null && item.daysLeft < 0).length, 'danger'],
+    ['Today–3 days', withDays.filter((item) => item.daysLeft !== null && item.daysLeft >= 0 && item.daysLeft <= 3).length, 'urgent'],
+    ['4–7 days', withDays.filter((item) => item.daysLeft !== null && item.daysLeft >= 4 && item.daysLeft <= 7).length, 'warning'],
+    ['Later', withDays.filter((item) => item.daysLeft !== null && item.daysLeft > 7).length, 'healthy'],
+    ['No date', withDays.filter((item) => item.daysLeft === null).length, 'neutral']
+  ];
+  const maxTimeline = Math.max(1, ...timeline.map((entry) => entry[1]));
+  document.querySelector('#expiration-insights').innerHTML = timeline.map(([label, count, tone]) => `
+    <div class="insight-bar-row"><span>${label}</span><div><i class="${tone}" style="width:${Math.round((count / maxTimeline) * 100)}%"></i></div><strong>${count}</strong></div>`).join('');
+
+  const categoryCounts = Object.keys(categoryDetails).map((category) => [category, items.filter((item) => itemCategory(item) === category).length])
+    .filter((entry) => entry[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxCategory = Math.max(1, ...categoryCounts.map((entry) => entry[1]));
+  document.querySelector('#category-insights').innerHTML = categoryCounts.length ? categoryCounts.map(([category, count]) => `
+    <div class="insight-bar-row"><span>${categoryDetails[category].icon} ${categoryDetails[category].label}</span><div><i class="category" style="width:${Math.round((count / maxCategory) * 100)}%"></i></div><strong>${count}</strong></div>`).join('') : '<p class="insight-empty">Add ingredients to see your category mix.</p>';
+
+  const useNext = withDays.filter((item) => item.daysLeft !== null).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5);
+  document.querySelector('#use-next-insights').innerHTML = useNext.length ? useNext.map((item) => `
+    <div class="insight-list-item"><span><strong>${escapeHtml(item.name)}</strong><small>${locationDetails[item.location].label}</small></span><em class="${dateStatus(item.expirationDate).className}">${dateStatus(item.expirationDate).label}</em></div>`).join('') : '<p class="insight-empty">Add expiration dates to see what to use next.</p>';
+
+  document.querySelector('#low-stock-insights').innerHTML = lowStock.length ? lowStock.slice(0, 5).map((item) => `
+    <div class="insight-list-item"><span><strong>${escapeHtml(item.name)}</strong><small>${categoryDetails[itemCategory(item)].label}</small></span><em class="low">${escapeHtml(formatQuantity(item))}</em></div>`).join('') : '<p class="insight-empty">Everything looks well stocked.</p>';
 }
 
 function render() {
@@ -419,13 +517,13 @@ function render() {
     const location = locationDetails[item.location];
     const category = categoryDetails[itemCategory(item)];
     return `
-      <article class="item-card">
+      <article class="item-card ${isLowStock(item) ? 'low-stock-card' : ''}">
         <div class="location-icon" title="${location.label}" aria-hidden="true">${location.icon}</div>
         <div class="item-content">
           <h3>${escapeHtml(item.name)}</h3>
           <p class="item-meta">${escapeHtml(formatQuantity(item))} · ${location.label} · <span class="item-category">${category.icon} ${category.label}</span></p>
           ${item.notes ? `<p class="item-note">${escapeHtml(item.notes)}</p>` : ''}
-          <span class="item-status ${status.className}">${status.label}</span>
+          <div class="item-statuses"><span class="item-status ${status.className}">${status.label}</span>${isLowStock(item) ? '<span class="item-status low-stock">Low stock</span>' : ''}</div>
         </div>
         <div class="card-actions">
           <button class="icon-button" data-edit="${item.id}" type="button" aria-label="Edit ${escapeHtml(item.name)}">✎</button>
@@ -451,6 +549,7 @@ function render() {
     document.querySelector(`#${location}-badge`).textContent = state.items.filter((item) => item.location === location).length;
   }
   renderExpirationAlert();
+  renderInsights();
   renderRecipes();
 }
 
@@ -943,6 +1042,7 @@ function openForm(item, shoppingTransferId = null) {
   elements.unit.value = item?.unit || 'item';
   elements.expirationDate.value = item?.expirationDate || '';
   elements.notes.value = item?.notes || '';
+  updateExpirationSuggestion();
   elements.title.textContent = editing ? 'Edit item' : 'Add an item';
   elements.kicker.textContent = shoppingTransferId ? 'FROM SHOPPING LIST' : editing ? 'UPDATE INGREDIENT' : 'NEW INGREDIENT';
   elements.save.textContent = editing ? 'Update item' : 'Save item';
@@ -1035,10 +1135,29 @@ elements.categoryFilter.addEventListener('change', () => {
   render();
 });
 
+elements.inventorySort.addEventListener('change', () => {
+  state.sort = elements.inventorySort.value;
+  render();
+});
+
+elements.lowStockOnly.addEventListener('change', () => {
+  state.lowStockOnly = elements.lowStockOnly.checked;
+  render();
+});
+
 elements.name.addEventListener('blur', () => {
   if (!elements.id.value && elements.category.value === 'other') {
     elements.category.value = inferCategory(elements.name.value);
   }
+  updateExpirationSuggestion();
+});
+
+elements.location.addEventListener('change', updateExpirationSuggestion);
+elements.category.addEventListener('change', updateExpirationSuggestion);
+elements.expirationDate.addEventListener('input', updateExpirationSuggestion);
+elements.useExpirationSuggestion.addEventListener('click', () => {
+  elements.expirationDate.value = elements.useExpirationSuggestion.dataset.date || '';
+  updateExpirationSuggestion();
 });
 
 elements.search.addEventListener('input', () => {

@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=guided-ui-tour-5">
-    <script src="/app.js?v=guided-ui-tour-5" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=inventory-insights">
+    <script src="/app.js?v=inventory-insights" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -51,6 +51,10 @@
         <button class="app-tab active" id="inventory-tab" type="button" role="tab" aria-selected="true" aria-controls="inventory-panel" data-app-tab="inventory">
           <span class="app-tab-icon" aria-hidden="true">◫</span>
           <span><strong>Inventory</strong><small>What you have</small></span>
+        </button>
+        <button class="app-tab" id="insights-tab" type="button" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1" data-app-tab="insights">
+          <span class="app-tab-icon" aria-hidden="true">↗</span>
+          <span><strong>Insights</strong><small>Inventory health</small></span>
         </button>
         <button class="app-tab" id="recipes-tab" type="button" role="tab" aria-selected="false" aria-controls="recipes-panel" tabindex="-1" data-app-tab="recipes">
           <span class="app-tab-icon" aria-hidden="true">◒</span>
@@ -110,22 +114,38 @@
               <button class="filter" data-location="freezer" type="button">Freezer <span id="freezer-badge">0</span></button>
               <button class="filter" data-location="pantry" type="button">Pantry <span id="pantry-badge">0</span></button>
             </div>
-            <label class="category-filter">
-              <span>Ingredient type</span>
-              <select id="category-filter">
-                <option value="all">All types</option>
-                <option value="vegetables">Vegetables</option>
-                <option value="fruit">Fruit</option>
-                <option value="meat">Meat</option>
-                <option value="seafood">Seafood</option>
-                <option value="dairy">Dairy &amp; eggs</option>
-                <option value="grains">Grains &amp; bread</option>
-                <option value="pantry-staples">Pantry staples</option>
-                <option value="snacks">Snacks</option>
-                <option value="beverages">Beverages</option>
-                <option value="other">Other</option>
-              </select>
-            </label>
+            <div class="inventory-filter-tools">
+              <label class="category-filter">
+                <span>Ingredient type</span>
+                <select id="category-filter">
+                  <option value="all">All types</option>
+                  <option value="vegetables">Vegetables</option>
+                  <option value="fruit">Fruit</option>
+                  <option value="meat">Meat</option>
+                  <option value="seafood">Seafood</option>
+                  <option value="dairy">Dairy &amp; eggs</option>
+                  <option value="grains">Grains &amp; bread</option>
+                  <option value="pantry-staples">Pantry staples</option>
+                  <option value="snacks">Snacks</option>
+                  <option value="beverages">Beverages</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label class="category-filter">
+                <span>Sort by</span>
+                <select id="inventory-sort">
+                  <option value="expiration">Expiration date</option>
+                  <option value="recent">Recently added</option>
+                  <option value="name">Ingredient name</option>
+                  <option value="quantity">Lowest quantity</option>
+                  <option value="category">Ingredient type</option>
+                </select>
+              </label>
+              <label class="low-stock-filter">
+                <input id="low-stock-only" type="checkbox">
+                <span>Low stock only</span>
+              </label>
+            </div>
           </div>
 
           <div id="item-list" class="item-list" aria-live="polite"></div>
@@ -135,6 +155,42 @@
             <h3>No ingredients here yet</h3>
             <p>Add the first item to start building your household inventory.</p>
             <button class="text-button" id="empty-add" type="button">Add an item</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="app-tab-panel" id="insights-panel" role="tabpanel" aria-labelledby="insights-tab" hidden>
+        <section class="insights-page" aria-labelledby="insights-title">
+          <div class="section-heading insights-heading">
+            <div>
+              <p class="eyebrow">INVENTORY INSIGHTS</p>
+              <h2 id="insights-title">Your kitchen at a glance</h2>
+              <p>See what needs attention, where your food is stored, and which ingredients should be used next.</p>
+            </div>
+          </div>
+          <div class="insight-metrics">
+            <article class="insight-metric"><span id="insight-health">100%</span><small>inventory healthy</small></article>
+            <article class="insight-metric"><span id="insight-week">0</span><small>expiring this week</small></article>
+            <article class="insight-metric"><span id="insight-low">0</span><small>low-stock items</small></article>
+            <article class="insight-metric"><span id="insight-dated">0%</span><small>with expiration dates</small></article>
+          </div>
+          <div class="insights-grid">
+            <article class="insight-card insight-card-wide">
+              <div class="insight-card-heading"><div><p class="eyebrow">EXPIRATION</p><h3>Expiration timeline</h3></div></div>
+              <div id="expiration-insights" class="insight-bars"></div>
+            </article>
+            <article class="insight-card">
+              <div class="insight-card-heading"><div><p class="eyebrow">CATEGORIES</p><h3>What you keep</h3></div></div>
+              <div id="category-insights" class="insight-bars"></div>
+            </article>
+            <article class="insight-card">
+              <div class="insight-card-heading"><div><p class="eyebrow">USE NEXT</p><h3>Prioritize these</h3></div></div>
+              <div id="use-next-insights" class="insight-list"></div>
+            </article>
+            <article class="insight-card">
+              <div class="insight-card-heading"><div><p class="eyebrow">STOCK CHECK</p><h3>Running low</h3></div></div>
+              <div id="low-stock-insights" class="insight-list"></div>
+            </article>
           </div>
         </section>
       </div>
@@ -245,6 +301,11 @@
             <input id="expirationDate" name="expirationDate" type="date">
             <small class="field-error" data-error-for="expirationDate"></small>
           </label>
+          <div class="expiration-suggestion" id="expiration-suggestion" role="status" hidden>
+            <span class="expiration-suggestion-icon" aria-hidden="true">✦</span>
+            <div><strong>Smart suggestion</strong><small id="expiration-suggestion-copy"></small></div>
+            <button class="text-button" id="use-expiration-suggestion" type="button">Use date</button>
+          </div>
         </div>
 
         <div class="field-row quantity-row">
@@ -419,7 +480,7 @@
         <div class="tutorial-topbar">
           <div>
             <p class="eyebrow">GUIDED TOUR</p>
-            <p class="tutorial-progress" id="tutorial-progress">Step 1 of 5</p>
+            <p class="tutorial-progress" id="tutorial-progress">Step 1 of 6</p>
           </div>
           <button class="icon-button" id="close-tutorial" type="button" aria-label="Close tutorial">×</button>
         </div>
