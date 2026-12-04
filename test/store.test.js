@@ -69,3 +69,32 @@ test('SQLite store persists recipes, shopping items, and notification settings',
   assert.equal(data.customRecipes.length, 0);
   assert.equal(data.shopping.length, 0);
 });
+
+test('SQLite households share inventory, recipes, and shopping data between members', async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pantrypal-household-'));
+  const store = createSqliteStore(path.join(directory, 'test.sqlite'));
+  t.after(() => {
+    store.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  const owner = { id: 'owner-user', email: 'owner@example.com' };
+  const member = { id: 'member-user', email: 'member@example.com' };
+  const household = await store.getHousehold(owner);
+  await store.create(owner.id, {
+    name: 'Spinach', location: 'refrigerator', category: 'vegetables', quantity: 1, unit: 'bag', expirationDate: null, notes: ''
+  });
+
+  await store.getHousehold(member);
+  const joined = await store.joinHousehold(member, household.inviteCode);
+  assert.equal(joined.id, household.id);
+  assert.equal(joined.members.length, 2);
+  assert.equal((await store.list(member.id))[0].name, 'Spinach');
+
+  await store.createShoppingItem(member.id, { id: 'shared-milk', name: 'Milk', done: false });
+  assert.equal((await store.getUserData(owner.id)).shopping[0].name, 'Milk');
+
+  const renamed = await store.renameHousehold(owner, 'Chen household');
+  assert.equal(renamed.name, 'Chen household');
+  await assert.rejects(() => store.renameHousehold(member, 'Not allowed'), /Only the household owner/);
+});

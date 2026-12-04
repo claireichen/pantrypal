@@ -9,6 +9,7 @@ const recipesHandler = require('./api/recipes');
 const consumeHandler = require('./api/consume');
 const userDataHandler = require('./api/user-data');
 const authHandler = require('./api/auth');
+const householdHandler = require('./api/household');
 
 const port = Number(process.env.PORT) || 3000;
 const publicDirectory = path.join(__dirname, 'public');
@@ -55,6 +56,7 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/consume') return consumeHandler(req, res);
   if (pathname === '/api/user-data') return userDataHandler(req, res);
   if (pathname === '/api/auth') return authHandler(req, res);
+  if (pathname === '/api/household') return householdHandler(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed');
     return;

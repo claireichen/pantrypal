@@ -15,6 +15,7 @@ const state = {
   notificationSettings: readObjectLocal('pantrypal-notifications', { days: 3, inApp: true, browser: false }),
   authEnabled: false,
   authMode: 'signin',
+  household: null,
   activeTab: ['inventory', 'insights', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
     ? localStorage.getItem('pantrypal-active-tab')
     : 'inventory',
@@ -86,6 +87,19 @@ const elements = {
   expirationAlertCopy: document.querySelector('#expiration-alert-copy'),
   accountButton: document.querySelector('#account-button'),
   accountEmail: document.querySelector('#account-email'),
+  householdButton: document.querySelector('#household-button'),
+  householdButtonName: document.querySelector('#household-button-name'),
+  householdMemberCount: document.querySelector('#household-member-count'),
+  householdTitle: document.querySelector('#household-title'),
+  householdRole: document.querySelector('#household-role'),
+  householdNameForm: document.querySelector('#household-name-form'),
+  householdName: document.querySelector('#household-name'),
+  householdInviteCode: document.querySelector('#household-invite-code'),
+  householdMembersCount: document.querySelector('#household-members-count'),
+  householdMembersList: document.querySelector('#household-members-list'),
+  joinHouseholdForm: document.querySelector('#join-household-form'),
+  joinHouseholdCode: document.querySelector('#join-household-code'),
+  householdMessage: document.querySelector('#household-message'),
   authDialog: document.querySelector('#auth-dialog'),
   authForm: document.querySelector('#auth-form'),
   authEmail: document.querySelector('#auth-email'),
@@ -936,7 +950,38 @@ function showAuthDialog(accountView = false) {
 function updateAccountUI() {
   const user = state.session?.user;
   elements.accountButton.hidden = !state.authEnabled || !user;
+  elements.householdButton.hidden = !user;
   elements.accountEmail.textContent = user?.email || 'Account';
+  renderHousehold();
+}
+
+function renderHousehold() {
+  const household = state.household;
+  elements.householdButtonName.textContent = household?.name || 'Household';
+  elements.householdMemberCount.textContent = household?.members?.length || 1;
+  if (!household) return;
+  elements.householdTitle.textContent = household.name;
+  elements.householdRole.textContent = household.role;
+  elements.householdName.value = household.name;
+  elements.householdName.disabled = household.role !== 'owner';
+  elements.householdNameForm.querySelector('button').hidden = household.role !== 'owner';
+  elements.householdInviteCode.textContent = household.inviteCode;
+  const members = Array.isArray(household.members) ? household.members : [];
+  elements.householdMembersCount.textContent = `${members.length} ${members.length === 1 ? 'person' : 'people'}`;
+  elements.householdMembersList.innerHTML = members.map((member) => `
+    <li><strong>${escapeHtml(member.email || 'Household member')}</strong><span>${escapeHtml(member.role)}</span></li>
+  `).join('');
+}
+
+async function loadHousehold() {
+  try {
+    const payload = await request('/api/household');
+    state.household = payload.household;
+    renderHousehold();
+  } catch (error) {
+    state.household = null;
+    showMessage(error.message);
+  }
 }
 
 function clearUserData() {
@@ -944,6 +989,7 @@ function clearUserData() {
   state.customRecipes = [];
   state.shopping = [];
   state.apiRecipes = [];
+  state.household = null;
   render();
   renderShopping();
 }
@@ -1432,9 +1478,65 @@ document.addEventListener('keydown', (event) => {
 document.querySelector('#signin-tab').addEventListener('click', () => setAuthMode('signin'));
 document.querySelector('#signup-tab').addEventListener('click', () => setAuthMode('signup'));
 elements.accountButton.addEventListener('click', () => showAuthDialog(true));
+elements.householdButton.addEventListener('click', () => showAuthDialog(true));
 elements.closeAuth.addEventListener('click', () => elements.authDialog.close());
 elements.authDialog.addEventListener('cancel', (event) => {
   if (!state.session?.user) event.preventDefault();
+});
+
+elements.householdNameForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  elements.householdMessage.textContent = '';
+  try {
+    const payload = await request('/api/household', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: elements.householdName.value })
+    });
+    state.household = payload.household;
+    renderHousehold();
+    elements.householdMessage.textContent = 'Household name saved.';
+    elements.householdMessage.className = 'auth-message success';
+  } catch (error) {
+    elements.householdMessage.textContent = error.message;
+    elements.householdMessage.className = 'auth-message';
+  }
+});
+
+document.querySelector('#copy-household-code').addEventListener('click', async () => {
+  if (!state.household?.inviteCode) return;
+  try {
+    await navigator.clipboard.writeText(state.household.inviteCode);
+    elements.householdMessage.textContent = 'Invite code copied.';
+    elements.householdMessage.className = 'auth-message success';
+  } catch {
+    elements.householdMessage.textContent = `Invite code: ${state.household.inviteCode}`;
+    elements.householdMessage.className = 'auth-message success';
+  }
+});
+
+elements.joinHouseholdForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const code = elements.joinHouseholdCode.value.trim().toUpperCase();
+  if (!window.confirm('Join this household and move your current inventory, recipes, and shopping items into it?')) return;
+  elements.householdMessage.textContent = '';
+  try {
+    const payload = await request('/api/household', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    state.household = payload.household;
+    elements.joinHouseholdCode.value = '';
+    renderHousehold();
+    await loadUserData();
+    await loadItems();
+    elements.householdMessage.textContent = 'You joined the household. Shared data is now up to date.';
+    elements.householdMessage.className = 'auth-message success';
+  } catch (error) {
+    elements.householdMessage.textContent = error.message;
+    elements.householdMessage.className = 'auth-message';
+  }
 });
 
 elements.googleAuthButton.addEventListener('click', async () => {
@@ -1473,6 +1575,7 @@ elements.authForm.addEventListener('submit', async (event) => {
     storeSession(session);
     updateAccountUI();
     elements.authDialog.close();
+    await loadHousehold();
     await loadUserData();
     await loadItems();
     showMessage(state.authMode === 'signup' ? 'Account created. Welcome to PantryPal!' : 'Signed in successfully.', 'success');
@@ -1547,6 +1650,8 @@ async function initialize() {
   } else {
     state.session = { user: { id: 'local-user', email: 'Local development' } };
   }
+  updateAccountUI();
+  await loadHousehold();
   await loadUserData();
   await loadItems();
 }
