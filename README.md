@@ -7,6 +7,7 @@ PantryPal is a responsive household food inventory for refrigerator, freezer, an
 - Create an account, sign in with email or Google, and keep each household's data isolated
 - Publish a clear privacy policy for account and Google OAuth data use
 - Add, edit, and delete ingredients
+- Photograph visible groceries and review on-device object-detection suggestions before adding them
 - Track refrigerator, freezer, and pantry storage
 - Record quantity, unit, expiration date, and notes
 - Highlight expired items and food that should be used within seven days
@@ -51,6 +52,8 @@ SQLite is ideal for local development, but Vercel functions do not provide persi
 5. In Supabase Authentication, enable Google and add the Google OAuth client ID and secret. In Google Auth Platform, use the Supabase callback URL shown on the provider page and add the PantryPal deployment as an authorized JavaScript origin.
 
 PantryPal uses TheMealDB's development key by default for this educational project. Set `THEMEALDB_API_KEY` to a supporter key for longer-term production use. Live recipe cards link to their original source and identify TheMealDB as the provider.
+
+Grocery-photo recognition uses TensorFlow.js and the COCO-SSD model in the browser. Selected photos are not uploaded to the PantryPal server, and every suggestion is editable before it is saved.
 6. Deploy the project.
 
 Keep the service role key private. The browser never receives it; only the server API reads it.

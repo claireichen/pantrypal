@@ -8,10 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=real-ingredient-photos-v2">
+    <link rel="stylesheet" href="/styles.css?v=grocery-camera">
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
     <script src="/receipt-parser.js?v=receipt-scanner" defer></script>
-    <script src="/app.js?v=real-ingredient-photos-v2" defer></script>
+    <script src="/grocery-detector.js?v=grocery-camera" defer></script>
+    <script src="/app.js?v=grocery-camera" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -50,6 +53,9 @@
           <p class="hero-copy">Keep refrigerator, freezer, and pantry ingredients visible so nothing gets forgotten.</p>
         </div>
         <div class="hero-actions">
+          <button class="secondary-button receipt-button" id="open-grocery-camera" type="button">
+            <span aria-hidden="true">◉</span> Photo groceries
+          </button>
           <button class="secondary-button receipt-button" id="open-receipt-scanner" type="button">
             <span aria-hidden="true">▣</span> Scan receipt
           </button>
@@ -405,6 +411,57 @@
           <div class="form-actions">
             <button class="secondary-button" id="receipt-back" type="button">Back</button>
             <button class="primary-button" id="add-receipt-items" type="button">Add selected items</button>
+          </div>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog id="grocery-dialog" class="receipt-dialog">
+      <div class="receipt-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">GROCERY CAMERA</p>
+            <h2>Add groceries from a photo</h2>
+            <p>Take one clear photo with the groceries visible, then review every suggestion before it is added.</p>
+          </div>
+          <button class="icon-button" id="close-grocery-camera" type="button" aria-label="Close grocery camera">×</button>
+        </div>
+
+        <section id="grocery-upload-step">
+          <label class="receipt-dropzone" for="grocery-image">
+            <span class="receipt-dropzone-icon" aria-hidden="true">◉</span>
+            <strong>Take or choose a grocery photo</strong>
+            <span>Place items apart in good lighting · JPG, PNG, or WebP · up to 10 MB</span>
+            <input id="grocery-image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+          </label>
+          <div class="receipt-preview" id="grocery-preview" hidden>
+            <img id="grocery-preview-image" alt="Selected grocery photo preview">
+            <div><strong id="grocery-file-name"></strong><button class="text-button" id="change-grocery-image" type="button">Choose another</button></div>
+          </div>
+          <div class="receipt-progress" id="grocery-progress" role="status" aria-live="polite" hidden>
+            <div><span id="grocery-progress-label">Preparing grocery recognition…</span><strong id="grocery-progress-value">0%</strong></div>
+            <progress id="grocery-progress-bar" max="100" value="0"></progress>
+            <small>Recognition happens in your browser; the grocery photo is not uploaded to PantryPal.</small>
+          </div>
+          <p id="grocery-error" class="auth-message" role="alert"></p>
+          <div class="form-actions">
+            <button class="secondary-button" id="cancel-grocery-camera" type="button">Cancel</button>
+            <button class="primary-button" id="detect-groceries" type="button" disabled>Find groceries</button>
+          </div>
+        </section>
+
+        <section id="grocery-review-step" hidden>
+          <div class="receipt-review-heading">
+            <div><p class="eyebrow">REVIEW ITEMS</p><h3>Check what the camera found</h3></div>
+            <button class="text-button" id="rescan-groceries" type="button">Use another photo</button>
+          </div>
+          <p class="receipt-review-copy">Camera suggestions are estimates. Correct names, quantities, storage locations, and ingredient types before adding.</p>
+          <div class="receipt-items" id="grocery-items"></div>
+          <p id="grocery-review-empty" class="receipt-review-empty" hidden>No supported groceries were recognized. Add a row manually or try a clearer photo with items separated.</p>
+          <button class="text-button grocery-add-row" id="add-grocery-row" type="button">＋ Add a missed ingredient</button>
+          <div class="form-actions">
+            <button class="secondary-button" id="grocery-back" type="button">Back</button>
+            <button class="primary-button" id="add-grocery-items" type="button">Add selected items</button>
           </div>
         </section>
       </div>

@@ -19,6 +19,9 @@ const state = {
   receiptFile: null,
   receiptPreviewUrl: '',
   receiptItems: [],
+  groceryFile: null,
+  groceryPreviewUrl: '',
+  groceryItems: [],
   activeTab: ['inventory', 'insights', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
     ? localStorage.getItem('pantrypal-active-tab')
     : 'inventory',
@@ -68,6 +71,22 @@ const elements = {
   receiptItems: document.querySelector('#receipt-items'),
   receiptReviewEmpty: document.querySelector('#receipt-review-empty'),
   addReceiptItems: document.querySelector('#add-receipt-items'),
+  groceryDialog: document.querySelector('#grocery-dialog'),
+  groceryUploadStep: document.querySelector('#grocery-upload-step'),
+  groceryReviewStep: document.querySelector('#grocery-review-step'),
+  groceryImage: document.querySelector('#grocery-image'),
+  groceryPreview: document.querySelector('#grocery-preview'),
+  groceryPreviewImage: document.querySelector('#grocery-preview-image'),
+  groceryFileName: document.querySelector('#grocery-file-name'),
+  groceryProgress: document.querySelector('#grocery-progress'),
+  groceryProgressLabel: document.querySelector('#grocery-progress-label'),
+  groceryProgressValue: document.querySelector('#grocery-progress-value'),
+  groceryProgressBar: document.querySelector('#grocery-progress-bar'),
+  groceryError: document.querySelector('#grocery-error'),
+  detectGroceries: document.querySelector('#detect-groceries'),
+  groceryItems: document.querySelector('#grocery-items'),
+  groceryReviewEmpty: document.querySelector('#grocery-review-empty'),
+  addGroceryItems: document.querySelector('#add-grocery-items'),
   deleteName: document.querySelector('#delete-name'),
   recipeDialog: document.querySelector('#recipe-dialog'),
   recipeForm: document.querySelector('#recipe-form'),
@@ -462,6 +481,61 @@ function showReceiptReview(items) {
   renderReceiptItems();
   elements.receiptUploadStep.hidden = true;
   elements.receiptReviewStep.hidden = false;
+}
+
+let groceryDetectionModel = null;
+
+function resetGroceryCamera() {
+  if (state.groceryPreviewUrl) URL.revokeObjectURL(state.groceryPreviewUrl);
+  state.groceryFile = null;
+  state.groceryPreviewUrl = '';
+  state.groceryItems = [];
+  elements.groceryImage.value = '';
+  elements.groceryPreview.hidden = true;
+  elements.groceryProgress.hidden = true;
+  elements.groceryUploadStep.hidden = false;
+  elements.groceryReviewStep.hidden = true;
+  elements.groceryError.textContent = '';
+  elements.groceryProgressBar.value = 0;
+  elements.groceryProgressValue.textContent = '0%';
+  elements.detectGroceries.disabled = true;
+  elements.detectGroceries.textContent = 'Find groceries';
+}
+
+function closeGroceryCamera() {
+  elements.groceryDialog.close();
+  resetGroceryCamera();
+}
+
+function setGroceryProgress(label, percent) {
+  elements.groceryProgressLabel.textContent = label;
+  elements.groceryProgressBar.value = percent;
+  elements.groceryProgressValue.textContent = `${percent}%`;
+}
+
+function renderGroceryItems() {
+  elements.groceryItems.innerHTML = state.groceryItems.map((item, index) => {
+    const category = categoryDetails[item.category] ? item.category : inferCategory(item.name);
+    const location = locationDetails[item.location] ? item.location : defaultReceiptLocation(category);
+    const duplicate = findDuplicateItem(item.name);
+    const confidence = item.confidence ? `${Math.round(item.confidence * 100)}% camera match` : 'Added manually';
+    return `<div class="receipt-item ${duplicate ? 'receipt-item-duplicate' : ''}" data-grocery-row="${index}">
+      <input type="checkbox" ${duplicate ? 'data-auto-duplicate="true"' : 'checked'} aria-label="Add ${escapeHtml(item.name || 'ingredient')}">
+      <label><span>Item</span><input data-grocery-name maxlength="80" value="${escapeHtml(item.name)}" placeholder="Ingredient name"><small class="${duplicate ? 'receipt-duplicate' : 'grocery-confidence'}">${duplicate ? `Already have ${escapeHtml(duplicateDescription(duplicate))}` : confidence}</small></label>
+      <label><span>Qty</span><input data-grocery-quantity type="number" min="0.01" max="100000" step="0.01" value="${item.quantity || 1}"></label>
+      <label><span>Stored in</span><select data-grocery-location>${receiptSelectOptions(locationDetails, location)}</select></label>
+      <label><span>Type</span><select data-grocery-category>${receiptSelectOptions(categoryDetails, category)}</select></label>
+    </div>`;
+  }).join('');
+  elements.groceryReviewEmpty.hidden = state.groceryItems.length > 0;
+  elements.addGroceryItems.disabled = state.groceryItems.length === 0;
+}
+
+function showGroceryReview(items) {
+  state.groceryItems = items;
+  renderGroceryItems();
+  elements.groceryUploadStep.hidden = true;
+  elements.groceryReviewStep.hidden = false;
 }
 
 function isLowStock(item) {
@@ -1359,6 +1433,125 @@ document.querySelector('#open-form').addEventListener('click', () => {
 document.querySelector('#empty-add').addEventListener('click', () => openForm());
 document.querySelector('#close-form').addEventListener('click', closeForm);
 document.querySelector('#cancel-form').addEventListener('click', closeForm);
+
+document.querySelector('#open-grocery-camera').addEventListener('click', () => {
+  selectAppTab('inventory');
+  resetGroceryCamera();
+  elements.groceryDialog.showModal();
+});
+document.querySelector('#close-grocery-camera').addEventListener('click', closeGroceryCamera);
+document.querySelector('#cancel-grocery-camera').addEventListener('click', closeGroceryCamera);
+elements.groceryDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeGroceryCamera();
+});
+document.querySelector('#change-grocery-image').addEventListener('click', () => elements.groceryImage.click());
+document.querySelector('#rescan-groceries').addEventListener('click', resetGroceryCamera);
+document.querySelector('#grocery-back').addEventListener('click', () => {
+  elements.groceryReviewStep.hidden = true;
+  elements.groceryUploadStep.hidden = false;
+});
+
+elements.groceryImage.addEventListener('change', () => {
+  const file = elements.groceryImage.files?.[0];
+  elements.groceryError.textContent = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    elements.groceryError.textContent = 'Choose a JPG, PNG, or WebP image smaller than 10 MB.';
+    elements.groceryImage.value = '';
+    return;
+  }
+  if (state.groceryPreviewUrl) URL.revokeObjectURL(state.groceryPreviewUrl);
+  state.groceryFile = file;
+  state.groceryPreviewUrl = URL.createObjectURL(file);
+  elements.groceryPreviewImage.src = state.groceryPreviewUrl;
+  elements.groceryFileName.textContent = file.name;
+  elements.groceryPreview.hidden = false;
+  elements.detectGroceries.disabled = false;
+});
+
+elements.detectGroceries.addEventListener('click', async () => {
+  if (!state.groceryFile) return;
+  if (!window.cocoSsd?.load || !window.tf || !window.GroceryDetector?.fromPredictions) {
+    elements.groceryError.textContent = 'Grocery recognition could not load. Check your connection and try again.';
+    return;
+  }
+  elements.detectGroceries.disabled = true;
+  elements.detectGroceries.textContent = 'Analyzing…';
+  elements.groceryProgress.hidden = false;
+  elements.groceryError.textContent = '';
+  try {
+    setGroceryProgress('Loading on-device recognition…', 20);
+    if (!groceryDetectionModel) groceryDetectionModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+    setGroceryProgress('Looking for visible groceries…', 65);
+    if (!elements.groceryPreviewImage.complete) await elements.groceryPreviewImage.decode();
+    const predictions = await groceryDetectionModel.detect(elements.groceryPreviewImage, 30, 0.35);
+    setGroceryProgress('Preparing suggestions…', 100);
+    showGroceryReview(window.GroceryDetector.fromPredictions(predictions));
+  } catch (error) {
+    console.error(error);
+    elements.groceryError.textContent = 'The photo could not be analyzed. Try a brighter image with groceries separated.';
+  } finally {
+    elements.detectGroceries.disabled = false;
+    elements.detectGroceries.textContent = 'Find groceries';
+  }
+});
+
+document.querySelector('#add-grocery-row').addEventListener('click', () => {
+  state.groceryItems.push({ name: '', quantity: 1, location: 'pantry', category: 'other', confidence: 0 });
+  renderGroceryItems();
+  elements.groceryItems.querySelector('[data-grocery-row]:last-child [data-grocery-name]')?.focus();
+});
+
+elements.groceryItems.addEventListener('input', (event) => {
+  const nameInput = event.target.closest('[data-grocery-name]');
+  if (!nameInput) return;
+  const row = nameInput.closest('[data-grocery-row]');
+  const duplicate = findDuplicateItem(nameInput.value);
+  const note = row.querySelector('small');
+  note.className = duplicate ? 'receipt-duplicate' : 'grocery-confidence';
+  note.textContent = duplicate ? `Already have ${duplicateDescription(duplicate)}` : 'Edited suggestion';
+  row.classList.toggle('receipt-item-duplicate', Boolean(duplicate));
+  const checkbox = row.querySelector('input[type="checkbox"]');
+  if (duplicate && checkbox.checked && !checkbox.dataset.userSelected) checkbox.checked = false;
+});
+
+elements.groceryItems.addEventListener('change', (event) => {
+  if (event.target.matches('input[type="checkbox"]')) event.target.dataset.userSelected = 'true';
+});
+
+elements.addGroceryItems.addEventListener('click', async () => {
+  const selected = [...elements.groceryItems.querySelectorAll('[data-grocery-row]')].filter((row) => row.querySelector('input[type="checkbox"]').checked).map((row) => ({
+    name: row.querySelector('[data-grocery-name]').value.trim(),
+    quantity: row.querySelector('[data-grocery-quantity]').value,
+    location: row.querySelector('[data-grocery-location]').value,
+    category: row.querySelector('[data-grocery-category]').value
+  })).filter((item) => item.name && Number(item.quantity) > 0);
+  if (!selected.length) {
+    elements.groceryReviewEmpty.hidden = false;
+    elements.groceryReviewEmpty.textContent = 'Select at least one named ingredient to add.';
+    return;
+  }
+  elements.addGroceryItems.disabled = true;
+  elements.addGroceryItems.textContent = `Adding ${selected.length}…`;
+  try {
+    for (const item of selected) {
+      await request('/api/items', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...item, unit: 'item', expirationDate: null, notes: 'Added from grocery photo' })
+      });
+    }
+    closeGroceryCamera();
+    await loadItems();
+    showMessage(`${selected.length} photo ${selected.length === 1 ? 'item' : 'items'} added to inventory.`, 'success');
+  } catch (error) {
+    elements.groceryReviewEmpty.hidden = false;
+    elements.groceryReviewEmpty.textContent = error.message;
+  } finally {
+    elements.addGroceryItems.disabled = false;
+    elements.addGroceryItems.textContent = 'Add selected items';
+  }
+});
 
 document.querySelector('#open-receipt-scanner').addEventListener('click', () => {
   selectAppTab('inventory');

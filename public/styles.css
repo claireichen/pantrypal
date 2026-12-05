@@ -446,6 +446,8 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
 .receipt-item label { display: grid; gap: 4px; color: var(--ink-soft); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .receipt-item input:not([type="checkbox"]), .receipt-item select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); font: inherit; font-size: .8rem; text-transform: none; letter-spacing: 0; }
 .receipt-item-duplicate { border-color: #e7b892; background: #fff9f0; }
+.grocery-add-row { margin-top: 12px; }
+.grocery-confidence { color: var(--green); font-weight: 600; text-transform: none; letter-spacing: 0; }
 .receipt-duplicate { margin-top: 2px; color: #9a4e22; font-size: .67rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; text-transform: none; }
 .receipt-duplicate[hidden] { display: none; }
 .receipt-review-empty { padding: 28px; border-radius: 16px; background: var(--cream); color: var(--ink-soft); text-align: center; }
@@ -587,8 +589,8 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
   .expiration-alert .text-button { grid-column: 2; justify-self: start; }
   .inventory { padding-top: 55px; }
   .inventory-heading { align-items: stretch; flex-direction: column; }
-  .hero-actions { width: 100%; justify-content: stretch; }
-  .hero-actions > button { flex: 1; }
+  .hero-actions { width: 100%; flex-wrap: wrap; justify-content: stretch; }
+  .hero-actions > button { flex: 1 1 145px; }
   .search-field { width: 100%; }
   .inventory-filters { align-items: stretch; flex-direction: column; }
   .inventory-filter-tools { align-items: stretch; flex-wrap: wrap; justify-content: flex-start; }
