@@ -8,13 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=grocery-camera">
+    <link rel="stylesheet" href="/styles.css?v=combined-add-menu">
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
     <script src="/receipt-parser.js?v=receipt-scanner" defer></script>
     <script src="/grocery-detector.js?v=grocery-camera" defer></script>
-    <script src="/app.js?v=grocery-camera" defer></script>
+    <script src="/app.js?v=combined-add-menu" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -53,15 +53,16 @@
           <p class="hero-copy">Keep refrigerator, freezer, and pantry ingredients visible so nothing gets forgotten.</p>
         </div>
         <div class="hero-actions">
-          <button class="secondary-button receipt-button" id="open-grocery-camera" type="button">
-            <span aria-hidden="true">◉</span> Photo groceries
-          </button>
-          <button class="secondary-button receipt-button" id="open-receipt-scanner" type="button">
-            <span aria-hidden="true">▣</span> Scan receipt
-          </button>
-          <button class="primary-button" id="open-form" type="button">
-            <span aria-hidden="true">＋</span> Add an item
-          </button>
+          <div class="add-menu" id="add-menu">
+            <button class="primary-button add-menu-trigger" id="open-add-menu" type="button" aria-expanded="false" aria-controls="add-menu-panel">
+              <span aria-hidden="true">＋</span> Add groceries <span class="add-menu-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="add-menu-panel" id="add-menu-panel" role="menu" hidden>
+              <button id="open-form" type="button" role="menuitem"><span aria-hidden="true">＋</span><span><strong>Add manually</strong><small>Enter one ingredient</small></span></button>
+              <button id="open-grocery-camera" type="button" role="menuitem"><span aria-hidden="true">◉</span><span><strong>Photo groceries</strong><small>Recognize visible food</small></span></button>
+              <button id="open-receipt-scanner" type="button" role="menuitem"><span aria-hidden="true">▣</span><span><strong>Scan receipt</strong><small>Read a shopping receipt</small></span></button>
+            </div>
+          </div>
         </div>
       </section>
 

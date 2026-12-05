@@ -205,7 +205,7 @@ const lowStockThresholds = { item: 2, oz: 8, lb: 1, g: 250, kg: 0.5, cup: 1, can
 const commonStaples = ['water', 'salt', 'pepper', 'oil', 'sugar'];
 const tutorialSteps = [
   {
-    target: '#open-form',
+    target: '#open-add-menu',
     tab: 'inventory',
     visual: '＋',
     title: 'Add your first ingredient',
@@ -1425,6 +1425,29 @@ elements.appTabs.forEach((tab, index) => {
   });
 });
 selectAppTab(state.activeTab);
+
+const addMenu = document.querySelector('#add-menu');
+const addMenuTrigger = document.querySelector('#open-add-menu');
+const addMenuPanel = document.querySelector('#add-menu-panel');
+
+function setAddMenuOpen(open) {
+  addMenuPanel.hidden = !open;
+  addMenuTrigger.setAttribute('aria-expanded', String(open));
+}
+
+addMenuTrigger.addEventListener('click', () => setAddMenuOpen(addMenuPanel.hidden));
+addMenuPanel.addEventListener('click', (event) => {
+  if (event.target.closest('button')) setAddMenuOpen(false);
+});
+document.addEventListener('click', (event) => {
+  if (!addMenu.contains(event.target)) setAddMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !addMenuPanel.hidden) {
+    setAddMenuOpen(false);
+    addMenuTrigger.focus();
+  }
+});
 
 document.querySelector('#open-form').addEventListener('click', () => {
   selectAppTab('inventory');
