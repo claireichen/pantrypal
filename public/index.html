@@ -8,13 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=combined-add-menu">
+    <link rel="stylesheet" href="/styles.css?v=diet-allergy-filters">
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
     <script src="/receipt-parser.js?v=receipt-scanner" defer></script>
     <script src="/grocery-detector.js?v=grocery-camera" defer></script>
-    <script src="/app.js?v=combined-add-menu" defer></script>
+    <script src="/recipe-filters.js?v=diet-allergy-filters" defer></script>
+    <script src="/app.js?v=diet-allergy-filters" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -232,6 +233,37 @@
                 <input id="available-only" type="checkbox">
                 <span>Only show recipes I can make</span>
               </label>
+            </div>
+            <div class="recipe-filter-bar" aria-label="Recipe dietary filters">
+              <label class="recipe-diet-filter">
+                <span>Diet</span>
+                <select id="recipe-diet-filter">
+                  <option value="any">Any diet</option>
+                  <option value="vegetarian">Vegetarian</option>
+                  <option value="vegan">Vegan</option>
+                  <option value="pescatarian">Pescatarian</option>
+                  <option value="gluten-free">Gluten-free</option>
+                </select>
+              </label>
+              <details class="allergy-filter" id="allergy-filter">
+                <summary>Allergies <span id="allergy-filter-count" hidden>0</span></summary>
+                <div class="allergy-filter-menu">
+                  <p>Exclude recipes containing:</p>
+                  <div class="allergy-options">
+                    <label><input type="checkbox" value="dairy"> Dairy</label>
+                    <label><input type="checkbox" value="egg"> Eggs</label>
+                    <label><input type="checkbox" value="peanut"> Peanuts</label>
+                    <label><input type="checkbox" value="tree-nut"> Tree nuts</label>
+                    <label><input type="checkbox" value="shellfish"> Shellfish</label>
+                    <label><input type="checkbox" value="fish"> Fish</label>
+                    <label><input type="checkbox" value="soy"> Soy</label>
+                    <label><input type="checkbox" value="sesame"> Sesame</label>
+                    <label><input type="checkbox" value="gluten"> Gluten / wheat</label>
+                  </div>
+                  <small>Always verify the original recipe and product labels before cooking.</small>
+                </div>
+              </details>
+              <button class="text-button recipe-filter-clear" id="clear-recipe-filters" type="button" hidden>Clear filters</button>
             </div>
             <p id="recipe-provider" class="provider-note" hidden>Live recipes provided by <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a>.</p>
             <div id="recipe-list" class="recipe-list" aria-live="polite"></div>

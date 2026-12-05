@@ -319,6 +319,22 @@ h1 em { color: var(--green); font-style: italic; font-weight: 600; }
 .planner-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(280px, .75fr); gap: 22px; align-items: start; }
 .recipe-toolbar { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .recipe-toolbar > p { margin: 0; color: var(--ink-soft); font-size: .86rem; }
+.recipe-filter-bar { position: relative; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 13px; padding: 13px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.55); }
+.recipe-diet-filter { display: grid; gap: 4px; color: var(--ink-soft); font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.recipe-diet-filter select, .allergy-filter summary { min-height: 39px; padding: 9px 34px 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.allergy-filter { position: relative; }
+.allergy-filter summary { min-width: 130px; display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; }
+.allergy-filter summary::-webkit-details-marker { display: none; }
+.allergy-filter summary::after { content: '⌄'; margin-left: auto; color: var(--ink-soft); }
+.allergy-filter[open] summary::after { transform: rotate(180deg); }
+.allergy-filter summary span { min-width: 20px; padding: 2px 6px; color: white; background: var(--green); border-radius: 999px; font-size: .65rem; text-align: center; }
+.allergy-filter-menu { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: min(330px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 16px 40px rgba(23,58,43,.18); }
+.allergy-filter-menu p { margin: 0 0 10px; color: var(--ink); font-size: .8rem; font-weight: 700; }
+.allergy-filter-menu > small { display: block; margin-top: 12px; color: var(--ink-soft); font-size: .68rem; line-height: 1.45; }
+.allergy-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.allergy-options label { display: flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: .78rem; }
+.allergy-options input { accent-color: var(--green); }
+.recipe-filter-clear { align-self: center; padding: 8px 10px; font-size: .76rem; }
 .provider-note { margin: 7px 0 0; color: var(--ink-soft); font-size: .76rem; }
 .provider-note a, .recipe-links a { color: var(--green); font-weight: 700; text-underline-offset: 2px; }
 .toggle-field { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: .82rem; white-space: nowrap; }
@@ -641,6 +657,9 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
   .item-card { grid-template-columns: auto 1fr; }
   .card-actions { grid-column: 2; justify-content: flex-end; }
   .recipe-toolbar { align-items: flex-start; flex-direction: column; }
+  .recipe-filter-bar { align-items: stretch; }
+  .recipe-diet-filter, .allergy-filter { flex: 1 1 150px; }
+  .recipe-diet-filter select, .allergy-filter summary { width: 100%; }
   .recipe-card.has-image { display: block; }
   .recipe-image { height: 190px; min-height: 0; }
   .recipe-actions { align-items: flex-start; flex-direction: column; }

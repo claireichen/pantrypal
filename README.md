@@ -18,6 +18,7 @@ PantryPal is a responsive household food inventory for refrigerator, freezer, an
 - Add missing ingredients to a persistent cloud-saved shopping list
 - Save personal recipes, recipe photos, and reminder preferences in Supabase
 - Pull live recipes, ingredient photos, and instructions from TheMealDB
+- Filter live and personal recipes by diet and common food allergies
 - Open complete recipe details and deduct used quantities after cooking
 - Move purchased shopping-list ingredients directly into inventory
 - Persist data in SQLite locally or Supabase PostgreSQL in production

@@ -3,6 +3,7 @@
 const state = {
   items: [], location: 'all', category: 'all', sort: 'expiration', lowStockOnly: false, search: '', deleteId: null,
   availableOnly: false,
+  recipeFilters: { diet: 'any', allergies: [] },
   customRecipes: readLocal('pantrypal-recipes', []),
   shopping: readLocal('pantrypal-shopping', []),
   apiRecipes: [],
@@ -98,6 +99,11 @@ const elements = {
   recipeImagePreviewImg: document.querySelector('#recipe-image-preview-img'),
   saveRecipe: document.querySelector('#save-recipe'),
   availableOnly: document.querySelector('#available-only'),
+  recipeDietFilter: document.querySelector('#recipe-diet-filter'),
+  allergyFilter: document.querySelector('#allergy-filter'),
+  allergyFilterCount: document.querySelector('#allergy-filter-count'),
+  allergyOptions: [...document.querySelectorAll('.allergy-options input')],
+  clearRecipeFilters: document.querySelector('#clear-recipe-filters'),
   recipeDetailDialog: document.querySelector('#recipe-detail-dialog'),
   recipeDetailForm: document.querySelector('#recipe-detail-form'),
   detailImage: document.querySelector('#detail-image'),
@@ -273,6 +279,41 @@ function readObjectLocal(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function recipeFilterStorageKey() {
+  return `pantrypal-recipe-filters-${state.session?.user?.id || 'local-user'}`;
+}
+
+function recipeFiltersActive() {
+  return state.recipeFilters.diet !== 'any' || state.recipeFilters.allergies.length > 0;
+}
+
+function syncRecipeFilterControls() {
+  if (!elements.recipeDietFilter) return;
+  elements.recipeDietFilter.value = state.recipeFilters.diet;
+  elements.allergyOptions.forEach((input) => {
+    input.checked = state.recipeFilters.allergies.includes(input.value);
+  });
+  const count = state.recipeFilters.allergies.length;
+  elements.allergyFilterCount.textContent = String(count);
+  elements.allergyFilterCount.hidden = count === 0;
+  elements.clearRecipeFilters.hidden = !recipeFiltersActive();
+}
+
+function loadRecipeFilters() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(recipeFilterStorageKey())) || {};
+  } catch {
+    saved = {};
+  }
+  state.recipeFilters = window.RecipeFilters?.sanitize(saved) || { diet: 'any', allergies: [] };
+  syncRecipeFilterControls();
+}
+
+function saveRecipeFilters() {
+  localStorage.setItem(recipeFilterStorageKey(), JSON.stringify(state.recipeFilters));
 }
 
 function readSession() {
@@ -857,7 +898,11 @@ function recipeDetails(recipe) {
 }
 
 function renderRecipes() {
-  const ranked = allRecipes().map(recipeDetails)
+  const recipes = allRecipes();
+  const filteredRecipes = window.RecipeFilters?.matches
+    ? recipes.filter((recipe) => window.RecipeFilters.matches(recipe, state.recipeFilters))
+    : recipes;
+  const ranked = filteredRecipes.map(recipeDetails)
     .filter((entry) => !state.availableOnly || entry.missing.length === 0)
     .sort((a, b) => b.score - a.score || a.missing.length - b.missing.length)
     .slice(0, 12);
@@ -866,8 +911,11 @@ function renderRecipes() {
   if (state.recipeApiStatus === 'loading') {
     elements.recipeSummary.textContent = 'Finding live recipes using your inventory…';
   } else {
+    const filterSummary = recipeFiltersActive()
+      ? ` · ${filteredRecipes.length} match${filteredRecipes.length === 1 ? 'es' : ''} your diet and allergy filters`
+      : '';
     elements.recipeSummary.textContent = state.items.length
-      ? `${complete} recipe${complete === 1 ? '' : 's'} ready to make · ranked by availability and expiration urgency`
+      ? `${complete} recipe${complete === 1 ? '' : 's'} ready to make · ranked by availability and expiration urgency${filterSummary}`
       : 'Add ingredients to see your best matches.';
   }
   elements.recipeProvider.hidden = state.recipeApiStatus !== 'ready';
@@ -915,6 +963,8 @@ function renderRecipes() {
       </article>`;
   }).join('') : `<div class="recipe-empty">${state.recipeApiStatus === 'offline'
     ? 'Live recipes are temporarily unavailable. <button class="text-button" data-retry-recipes type="button">Try again</button>'
+    : recipeFiltersActive()
+      ? 'No recipes match the selected diet and allergy filters. Try clearing one filter.'
     : state.availableOnly
       ? 'No live recipes use every ingredient you have. Turn off the filter to see the closest matches.'
       : 'No live recipes found for the current inventory yet.'}</div>`;
@@ -1255,6 +1305,8 @@ function clearUserData() {
   state.shopping = [];
   state.apiRecipes = [];
   state.household = null;
+  state.recipeFilters = { diet: 'any', allergies: [] };
+  syncRecipeFilterControls();
   render();
   renderShopping();
 }
@@ -1272,6 +1324,7 @@ async function loadItems() {
 }
 
 async function loadUserData() {
+  loadRecipeFilters();
   const localSnapshot = {
     customRecipes: readLocal('pantrypal-recipes', []),
     shopping: readLocal('pantrypal-shopping', []),
@@ -1829,6 +1882,40 @@ elements.recipeForm.addEventListener('submit', async (event) => {
 elements.availableOnly.addEventListener('change', () => {
   state.availableOnly = elements.availableOnly.checked;
   renderRecipes();
+});
+
+elements.recipeDietFilter.addEventListener('change', () => {
+  state.recipeFilters = window.RecipeFilters.sanitize({
+    ...state.recipeFilters,
+    diet: elements.recipeDietFilter.value
+  });
+  saveRecipeFilters();
+  syncRecipeFilterControls();
+  renderRecipes();
+});
+
+elements.allergyOptions.forEach((input) => input.addEventListener('change', () => {
+  state.recipeFilters = window.RecipeFilters.sanitize({
+    ...state.recipeFilters,
+    allergies: elements.allergyOptions.filter((option) => option.checked).map((option) => option.value)
+  });
+  saveRecipeFilters();
+  syncRecipeFilterControls();
+  renderRecipes();
+}));
+
+elements.clearRecipeFilters.addEventListener('click', () => {
+  state.recipeFilters = { diet: 'any', allergies: [] };
+  saveRecipeFilters();
+  syncRecipeFilterControls();
+  elements.allergyFilter.open = false;
+  renderRecipes();
+});
+
+document.addEventListener('click', (event) => {
+  if (elements.allergyFilter.open && !elements.allergyFilter.contains(event.target)) {
+    elements.allergyFilter.open = false;
+  }
 });
 
 elements.recipeList.addEventListener('click', (event) => {
