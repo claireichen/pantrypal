@@ -307,48 +307,64 @@ function updateDuplicateWarning() {
 }
 
 const ingredientVisuals = [
-  [['baby spinach', 'spinach', 'kale', 'lettuce', 'cabbage'], '🥬', 'leafy-greens'],
-  [['rice'], '🍚', 'rice'],
-  [['pasta', 'spaghetti', 'noodle', 'macaroni'], '🍝', 'pasta'],
-  [['banana'], '🍌', 'banana'],
-  [['egg'], '🥚', 'eggs'],
-  [['yogurt'], '🥣', 'yogurt'],
-  [['milk', 'heavy cream', 'cream'], '🥛', 'milk'],
-  [['cheese', 'parmesan'], '🧀', 'cheese'],
-  [['carrot'], '🥕', 'carrots'],
-  [['onion'], '🧅', 'onion'],
-  [['garlic'], '🧄', 'garlic'],
-  [['tortilla', 'flatbread', 'pita'], '🫓', 'flatbread'],
-  [['salsa', 'tomato'], '🍅', 'tomato'],
-  [['black bean', 'kidney bean', 'bean', 'lentil', 'chickpea'], '🫘', 'beans'],
-  [['pea'], '🫛', 'peas'],
-  [['frozen fruit', 'berry', 'berries', 'strawberry', 'raspberry'], '🍓', 'berries'],
-  [['apple'], '🍎', 'apple'],
-  [['orange', 'tangerine'], '🍊', 'orange'],
-  [['lemon', 'lime'], '🍋', 'citrus'],
-  [['avocado'], '🥑', 'avocado'],
-  [['potato', 'apotato', 'potaties'], '🥔', 'potato'],
-  [['broccoli', 'asparagus'], '🥦', 'green-vegetable'],
-  [['pepper'], '🫑', 'pepper'],
-  [['corn'], '🌽', 'corn'],
-  [['mushroom'], '🍄', 'mushroom'],
-  [['cucumber', 'pickle'], '🥒', 'cucumber'],
-  [['chicken', 'turkey'], '🍗', 'poultry'],
-  [['beef', 'steak', 'pork', 'lamb'], '🥩', 'meat'],
-  [['bacon'], '🥓', 'bacon'],
-  [['shrimp', 'prawn'], '🍤', 'shrimp'],
-  [['fish', 'salmon', 'tuna', 'cod', 'tilapia'], '🐟', 'fish'],
-  [['bread', 'bagel', 'bun'], '🍞', 'bread'],
-  [['oat', 'flour', 'quinoa'], '🌾', 'grain'],
-  [['cereal', 'granola'], '🥣', 'cereal'],
-  [['cookie'], '🍪', 'cookie'],
-  [['cracker', 'chip'], '🥨', 'snack'],
-  [['chocolate'], '🍫', 'chocolate'],
-  [['coffee'], '☕', 'coffee'],
-  [['tea'], '🍵', 'tea'],
-  [['juice'], '🧃', 'juice'],
-  [['water'], '💧', 'water']
+  [['baby spinach', 'spinach', 'kale', 'lettuce', 'cabbage'], 'spinach', 'leafy-greens'],
+  [['rice'], 'rice', 'rice'],
+  [['pasta', 'spaghetti', 'noodle', 'macaroni'], 'spaghetti', 'pasta'],
+  [['banana'], 'banana', 'banana'],
+  [['egg'], 'egg', 'eggs'],
+  [['yogurt'], 'yogurt', 'yogurt'],
+  [['milk'], 'milk', 'milk'],
+  [['heavy cream', 'cream'], 'heavy_cream', 'cream'],
+  [['cheese'], 'cheese', 'cheese'],
+  [['parmesan'], 'parmesan', 'parmesan'],
+  [['carrot'], 'carrots', 'carrots'],
+  [['onion'], 'onion', 'onion'],
+  [['garlic'], 'garlic', 'garlic'],
+  [['tortilla', 'flatbread', 'pita'], 'tortillas', 'flatbread'],
+  [['salsa', 'tomato'], 'tomato', 'tomato'],
+  [['black bean', 'kidney bean', 'bean'], 'black_beans', 'beans'],
+  [['lentil'], 'lentils', 'lentils'],
+  [['chickpea'], 'chickpeas', 'chickpeas'],
+  [['pea'], 'peas', 'peas'],
+  [['frozen fruit', 'berry', 'berries', 'strawberry', 'raspberry'], 'raspberries', 'berries'],
+  [['apple'], 'apples', 'apple'],
+  [['orange', 'tangerine'], 'orange', 'orange'],
+  [['lemon', 'lime'], 'lemon', 'citrus'],
+  [['avocado'], 'avocado', 'avocado'],
+  [['potato', 'apotato', 'potaties'], 'potatoes', 'potato'],
+  [['broccoli'], 'broccoli', 'broccoli'],
+  [['asparagus'], 'asparagus', 'asparagus'],
+  [['pepper'], 'green_pepper', 'pepper'],
+  [['corn'], 'sweetcorn', 'corn'],
+  [['mushroom'], 'mushrooms', 'mushroom'],
+  [['cucumber', 'pickle'], 'cucumber', 'cucumber'],
+  [['chicken', 'turkey'], 'chicken', 'poultry'],
+  [['beef', 'steak'], 'beef', 'beef'],
+  [['pork', 'lamb'], 'pork', 'meat'],
+  [['bacon'], 'bacon', 'bacon'],
+  [['shrimp', 'prawn'], 'prawns', 'shrimp'],
+  [['fish', 'salmon', 'tuna', 'cod', 'tilapia'], 'salmon', 'fish'],
+  [['bread', 'bagel', 'bun'], 'bread', 'bread'],
+  [['oat'], 'oats', 'oats'],
+  [['flour', 'quinoa'], 'flour', 'grain'],
+  [['cereal', 'granola'], 'grape_nut_cereal', 'cereal'],
+  [['cookie'], 'peanut_cookies', 'cookie'],
+  [['cracker', 'chip'], 'plain_chocolate', 'snack'],
+  [['chocolate'], 'plain_chocolate', 'chocolate'],
+  [['coffee', 'tea'], 'milk', 'drink'],
+  [['juice'], 'orange_juice', 'juice'],
+  [['water'], 'water', 'water']
 ];
+
+const categoryPhotos = {
+  vegetables: 'asparagus', fruit: 'apples', meat: 'beef', seafood: 'salmon', dairy: 'milk',
+  grains: 'rice', 'pantry-staples': 'black_beans', snacks: 'plain_chocolate',
+  beverages: 'orange_juice', other: 'parsley'
+};
+
+function ingredientPhotoUrl(name) {
+  return `https://www.themealdb.com/images/ingredients/${name}-small.png`;
+}
 
 function ingredientVisual(item) {
   const name = normalized(item.name);
@@ -356,23 +372,17 @@ function ingredientVisual(item) {
     const phrase = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`(?:^| )${phrase}s?(?: |$)`).test(name);
   }));
-  if (match) return { emoji: match[1], key: match[2] };
+  if (match) return { photo: match[1], key: match[2] };
   const category = itemCategory(item);
-  return {
-    emoji: { vegetables: '🥬', fruit: '🍎', meat: '🥩', seafood: '🐟', dairy: '🥛', grains: '🍞', 'pantry-staples': '🥫', snacks: '🍿', beverages: '🥤', other: '🍽️' }[category],
-    key: category
-  };
+  return { photo: categoryPhotos[category], key: category };
 }
 
 function ingredientArtwork(item) {
   const category = itemCategory(item);
   const visual = ingredientVisual(item);
-  return `<div class="ingredient-image ingredient-image-${category}" data-ingredient-visual="${visual.key}" role="img" aria-label="${escapeHtml(item.name)} illustration">
-    <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-      <circle cx="70" cy="22" r="22"></circle>
-      <path d="M12 75c16-24 34-32 70-25v34H12z"></path>
-      <text x="48" y="59" text-anchor="middle">${visual.emoji}</text>
-    </svg>
+  const fallback = categoryPhotos[category];
+  return `<div class="ingredient-image ingredient-image-${category}" data-ingredient-visual="${visual.key}">
+    <img src="${ingredientPhotoUrl(visual.photo)}" data-fallback-photo="${ingredientPhotoUrl(fallback)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async">
   </div>`;
 }
 
@@ -1455,6 +1465,17 @@ document.querySelectorAll('.filter').forEach((button) => {
     render();
   });
 });
+
+elements.list.addEventListener('error', (event) => {
+  const image = event.target.closest?.('.ingredient-image img');
+  if (!image) return;
+  const fallback = image.dataset.fallbackPhoto;
+  if (fallback && image.src !== fallback) {
+    image.src = fallback;
+    return;
+  }
+  image.closest('.ingredient-image')?.classList.add('photo-unavailable');
+}, true);
 
 elements.categoryFilter.addEventListener('change', () => {
   state.category = elements.categoryFilter.value;

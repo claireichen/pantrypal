@@ -241,18 +241,12 @@ h1 em { color: var(--green); font-style: italic; font-weight: 600; }
 .item-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(23, 54, 45, .09); }
 .item-card.low-stock-card { border-color: #e7c4a9; }
 .ingredient-image { width: 76px; height: 76px; overflow: hidden; align-self: center; border-radius: 17px; background: #e4f0e8; }
-.ingredient-image svg { width: 100%; height: 100%; display: block; }
-.ingredient-image circle { fill: rgba(255,255,255,.5); }
-.ingredient-image path { fill: rgba(29,107,75,.14); }
-.ingredient-image text { font-size: 35px; }
+.ingredient-image img { width: 100%; height: 100%; display: block; object-fit: contain; padding: 5px; filter: drop-shadow(0 5px 7px rgba(34, 55, 44, .14)); }
+.ingredient-image.photo-unavailable img { display: none; }
 .ingredient-image-fruit { background: #fff0dc; }
-.ingredient-image-fruit path, .ingredient-image-snacks path { fill: rgba(205,109,45,.16); }
 .ingredient-image-meat, .ingredient-image-seafood { background: #f5e2de; }
-.ingredient-image-meat path, .ingredient-image-seafood path { fill: rgba(164,67,55,.13); }
 .ingredient-image-dairy, .ingredient-image-beverages { background: #e3edf3; }
-.ingredient-image-dairy path, .ingredient-image-beverages path { fill: rgba(57,107,137,.13); }
 .ingredient-image-grains, .ingredient-image-pantry-staples, .ingredient-image-snacks { background: #f4ead7; }
-.ingredient-image-grains path, .ingredient-image-pantry-staples path { fill: rgba(151,111,48,.13); }
 .item-content h3 { margin: 1px 0 5px; font-family: 'DM Sans', system-ui, sans-serif; font-size: 1.04rem; letter-spacing: 0; }
 .item-meta { margin: 0; color: var(--ink-soft); font-size: .84rem; text-transform: capitalize; }
 .item-category { white-space: nowrap; }
