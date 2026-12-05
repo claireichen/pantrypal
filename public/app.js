@@ -326,6 +326,7 @@ const ingredientVisuals = [
   [['lentil'], 'lentils', 'lentils'],
   [['chickpea'], 'chickpeas', 'chickpeas'],
   [['pea'], 'peas', 'peas'],
+  [['blueberry', 'blueberries'], 'blueberries', 'blueberries'],
   [['frozen fruit', 'berry', 'berries', 'strawberry', 'raspberry'], 'raspberries', 'berries'],
   [['apple'], 'apples', 'apple'],
   [['orange', 'tangerine'], 'orange', 'orange'],
