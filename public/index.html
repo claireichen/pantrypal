@@ -278,6 +278,10 @@
           <input id="name" name="name" maxlength="80" placeholder="e.g. Baby spinach" required autofocus>
           <small class="field-error" data-error-for="name"></small>
         </label>
+        <div class="duplicate-warning" id="duplicate-warning" role="status" hidden>
+          <span aria-hidden="true">!</span>
+          <div><strong>Already in your inventory</strong><small id="duplicate-warning-copy"></small></div>
+        </div>
 
         <div class="field-row">
           <label class="field">

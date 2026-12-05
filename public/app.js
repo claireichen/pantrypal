@@ -37,6 +37,8 @@ const elements = {
   kicker: document.querySelector('#form-kicker'),
   id: document.querySelector('#item-id'),
   name: document.querySelector('#name'),
+  duplicateWarning: document.querySelector('#duplicate-warning'),
+  duplicateWarningCopy: document.querySelector('#duplicate-warning-copy'),
   location: document.querySelector('#location'),
   category: document.querySelector('#category'),
   categoryFilter: document.querySelector('#category-filter'),
@@ -283,6 +285,42 @@ function normalized(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+function duplicateKey(value) {
+  return normalized(value).split(' ').map((word) => word.length > 3 ? word.replace(/s$/, '') : word).join(' ');
+}
+
+function findDuplicateItem(name, excludeId = null) {
+  const key = duplicateKey(name);
+  if (!key) return null;
+  return state.items.find((item) => String(item.id) !== String(excludeId || '') && duplicateKey(item.name) === key) || null;
+}
+
+function duplicateDescription(item) {
+  return `${formatQuantity(item)} in the ${locationDetails[item.location].label.toLowerCase()}`;
+}
+
+function updateDuplicateWarning() {
+  const duplicate = findDuplicateItem(elements.name.value, elements.id.value);
+  elements.duplicateWarning.hidden = !duplicate;
+  elements.duplicateWarningCopy.textContent = duplicate ? `${duplicateDescription(duplicate)}. You can still save a separate entry.` : '';
+  return duplicate;
+}
+
+function ingredientArtwork(item) {
+  const category = itemCategory(item);
+  const emoji = {
+    vegetables: '🥬', fruit: '🍎', meat: '🥩', seafood: '🐟', dairy: '🥛', grains: '🍞',
+    'pantry-staples': '🥫', snacks: '🍿', beverages: '🥤', other: '🍽️'
+  }[category];
+  return `<div class="ingredient-image ingredient-image-${category}" role="img" aria-label="${escapeHtml(item.name)} illustration">
+    <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <circle cx="70" cy="22" r="22"></circle>
+      <path d="M12 75c16-24 34-32 70-25v34H12z"></path>
+      <text x="48" y="59" text-anchor="middle">${emoji}</text>
+    </svg>
+  </div>`;
+}
+
 function inferCategory(name) {
   const value = normalized(name);
   return Object.entries(categoryKeywords).find(([, keywords]) => keywords.some((keyword) => value.includes(keyword)))?.[0] || 'other';
@@ -340,9 +378,10 @@ function renderReceiptItems() {
   elements.receiptItems.innerHTML = state.receiptItems.map((item, index) => {
     const category = inferCategory(item.name);
     const location = defaultReceiptLocation(category);
-    return `<div class="receipt-item" data-receipt-row="${index}">
-      <input type="checkbox" checked aria-label="Add ${escapeHtml(item.name)}">
-      <label><span>Item</span><input data-receipt-name maxlength="80" value="${escapeHtml(item.name)}"></label>
+    const duplicate = findDuplicateItem(item.name);
+    return `<div class="receipt-item ${duplicate ? 'receipt-item-duplicate' : ''}" data-receipt-row="${index}">
+      <input type="checkbox" ${duplicate ? 'data-auto-duplicate="true"' : 'checked'} aria-label="Add ${escapeHtml(item.name)}">
+      <label><span>Item</span><input data-receipt-name maxlength="80" value="${escapeHtml(item.name)}"><small class="receipt-duplicate" ${duplicate ? '' : 'hidden'}>${duplicate ? `Already have ${escapeHtml(duplicateDescription(duplicate))}` : ''}</small></label>
       <label><span>Qty</span><input data-receipt-quantity type="number" min="0.01" max="100000" step="0.01" value="${item.quantity}"></label>
       <label><span>Stored in</span><select data-receipt-location>${receiptSelectOptions(locationDetails, location)}</select></label>
       <label><span>Type</span><select data-receipt-category>${receiptSelectOptions(categoryDetails, category)}</select></label>
@@ -618,7 +657,7 @@ function render() {
     const category = categoryDetails[itemCategory(item)];
     return `
       <article class="item-card ${isLowStock(item) ? 'low-stock-card' : ''}">
-        <div class="location-icon" title="${location.label}" aria-hidden="true">${location.icon}</div>
+        ${ingredientArtwork(item)}
         <div class="item-content">
           <h3>${escapeHtml(item.name)}</h3>
           <p class="item-meta">${escapeHtml(formatQuantity(item))} · ${location.label} · <span class="item-category">${category.icon} ${category.label}</span></p>
@@ -1174,6 +1213,7 @@ function openForm(item, shoppingTransferId = null) {
   elements.unit.value = item?.unit || 'item';
   elements.expirationDate.value = item?.expirationDate || '';
   elements.notes.value = item?.notes || '';
+  updateDuplicateWarning();
   updateExpirationSuggestion();
   elements.title.textContent = editing ? 'Edit item' : 'Add an item';
   elements.kicker.textContent = shoppingTransferId ? 'FROM SHOPPING LIST' : editing ? 'UPDATE INGREDIENT' : 'NEW INGREDIENT';
@@ -1185,6 +1225,7 @@ function openForm(item, shoppingTransferId = null) {
 function closeForm() {
   elements.dialog.close();
   state.shoppingTransferId = null;
+  elements.duplicateWarning.hidden = true;
   clearErrors();
 }
 
@@ -1380,6 +1421,26 @@ elements.name.addEventListener('blur', () => {
     elements.category.value = inferCategory(elements.name.value);
   }
   updateExpirationSuggestion();
+});
+elements.name.addEventListener('input', updateDuplicateWarning);
+
+elements.receiptItems.addEventListener('input', (event) => {
+  const nameInput = event.target.closest('[data-receipt-name]');
+  if (!nameInput) return;
+  const row = nameInput.closest('[data-receipt-row]');
+  const checkbox = row.querySelector('input[type="checkbox"]');
+  const warning = row.querySelector('.receipt-duplicate');
+  const duplicate = findDuplicateItem(nameInput.value);
+  row.classList.toggle('receipt-item-duplicate', Boolean(duplicate));
+  warning.hidden = !duplicate;
+  warning.textContent = duplicate ? `Already have ${duplicateDescription(duplicate)}` : '';
+  if (duplicate) {
+    checkbox.checked = false;
+    checkbox.dataset.autoDuplicate = 'true';
+  } else if (checkbox.dataset.autoDuplicate === 'true') {
+    checkbox.checked = true;
+    delete checkbox.dataset.autoDuplicate;
+  }
 });
 
 elements.location.addEventListener('change', updateExpirationSuggestion);

@@ -240,7 +240,19 @@ h1 em { color: var(--green); font-style: italic; font-weight: 600; }
 
 .item-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(23, 54, 45, .09); }
 .item-card.low-stock-card { border-color: #e7c4a9; }
-.location-icon { width: 42px; height: 42px; display: grid; place-items: center; background: var(--mint); border-radius: 14px; font-size: 1.25rem; }
+.ingredient-image { width: 76px; height: 76px; overflow: hidden; align-self: center; border-radius: 17px; background: #e4f0e8; }
+.ingredient-image svg { width: 100%; height: 100%; display: block; }
+.ingredient-image circle { fill: rgba(255,255,255,.5); }
+.ingredient-image path { fill: rgba(29,107,75,.14); }
+.ingredient-image text { font-size: 35px; }
+.ingredient-image-fruit { background: #fff0dc; }
+.ingredient-image-fruit path, .ingredient-image-snacks path { fill: rgba(205,109,45,.16); }
+.ingredient-image-meat, .ingredient-image-seafood { background: #f5e2de; }
+.ingredient-image-meat path, .ingredient-image-seafood path { fill: rgba(164,67,55,.13); }
+.ingredient-image-dairy, .ingredient-image-beverages { background: #e3edf3; }
+.ingredient-image-dairy path, .ingredient-image-beverages path { fill: rgba(57,107,137,.13); }
+.ingredient-image-grains, .ingredient-image-pantry-staples, .ingredient-image-snacks { background: #f4ead7; }
+.ingredient-image-grains path, .ingredient-image-pantry-staples path { fill: rgba(151,111,48,.13); }
 .item-content h3 { margin: 1px 0 5px; font-family: 'DM Sans', system-ui, sans-serif; font-size: 1.04rem; letter-spacing: 0; }
 .item-meta { margin: 0; color: var(--ink-soft); font-size: .84rem; text-transform: capitalize; }
 .item-category { white-space: nowrap; }
@@ -409,6 +421,11 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
 .save-button { min-width: 120px; }
 .confirm-dialog p:not(.eyebrow) { color: var(--ink-soft); line-height: 1.55; }
 .notification-dialog { width: min(570px, calc(100% - 32px)); }
+.duplicate-warning { margin: -4px 0 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; color: #713817; background: var(--orange-soft); border: 1px solid #edc3aa; border-radius: 13px; }
+.duplicate-warning[hidden] { display: none; }
+.duplicate-warning > span { width: 26px; height: 26px; display: grid; flex: 0 0 auto; place-items: center; color: white; background: var(--orange); border-radius: 50%; font-weight: 800; }
+.duplicate-warning strong, .duplicate-warning small { display: block; }
+.duplicate-warning small { margin-top: 2px; line-height: 1.35; }
 .receipt-dialog { width: min(900px, calc(100% - 32px)); max-height: min(92vh, 940px); overflow: auto; }
 .receipt-shell { padding: 30px; }
 .receipt-shell .dialog-heading p:last-child { max-width: 560px; margin: 8px 0 0; color: var(--ink-soft); line-height: 1.5; }
@@ -434,6 +451,9 @@ dialog::backdrop { background: rgba(14, 35, 29, .55); backdrop-filter: blur(4px)
 .receipt-item > input[type="checkbox"] { align-self: center; width: 18px; height: 18px; accent-color: var(--green); }
 .receipt-item label { display: grid; gap: 4px; color: var(--ink-soft); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .receipt-item input:not([type="checkbox"]), .receipt-item select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); font: inherit; font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.receipt-item-duplicate { border-color: #e7b892; background: #fff9f0; }
+.receipt-duplicate { margin-top: 2px; color: #9a4e22; font-size: .67rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; text-transform: none; }
+.receipt-duplicate[hidden] { display: none; }
 .receipt-review-empty { padding: 28px; border-radius: 16px; background: var(--cream); color: var(--ink-soft); text-align: center; }
 .notification-option { padding: 15px; display: flex; align-items: flex-start; gap: 12px; background: #f4f6f1; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .notification-option input { margin-top: 3px; accent-color: var(--green); }
