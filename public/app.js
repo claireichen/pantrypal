@@ -3,7 +3,7 @@
 const state = {
   items: [], location: 'all', category: 'all', sort: 'expiration', lowStockOnly: false, search: '', deleteId: null,
   availableOnly: false,
-  recipeFilters: { diet: 'any', allergies: [] },
+  recipeFilters: { diet: 'any', allergies: [], customAllergies: [] },
   customRecipes: readLocal('pantrypal-recipes', []),
   shopping: readLocal('pantrypal-shopping', []),
   apiRecipes: [],
@@ -103,6 +103,9 @@ const elements = {
   allergyFilter: document.querySelector('#allergy-filter'),
   allergyFilterCount: document.querySelector('#allergy-filter-count'),
   allergyOptions: [...document.querySelectorAll('.allergy-options input')],
+  customAllergyInput: document.querySelector('#custom-allergy-input'),
+  addCustomAllergy: document.querySelector('#add-custom-allergy'),
+  customAllergyList: document.querySelector('#custom-allergy-list'),
   clearRecipeFilters: document.querySelector('#clear-recipe-filters'),
   recipeDetailDialog: document.querySelector('#recipe-detail-dialog'),
   recipeDetailForm: document.querySelector('#recipe-detail-form'),
@@ -286,7 +289,7 @@ function recipeFilterStorageKey() {
 }
 
 function recipeFiltersActive() {
-  return state.recipeFilters.diet !== 'any' || state.recipeFilters.allergies.length > 0;
+  return state.recipeFilters.diet !== 'any' || state.recipeFilters.allergies.length > 0 || state.recipeFilters.customAllergies.length > 0;
 }
 
 function syncRecipeFilterControls() {
@@ -295,7 +298,11 @@ function syncRecipeFilterControls() {
   elements.allergyOptions.forEach((input) => {
     input.checked = state.recipeFilters.allergies.includes(input.value);
   });
-  const count = state.recipeFilters.allergies.length;
+  elements.customAllergyList.innerHTML = state.recipeFilters.customAllergies.map((allergy) => `
+    <span class="custom-allergy-chip">${escapeHtml(allergy)}
+      <button type="button" data-remove-custom-allergy="${escapeHtml(allergy)}" aria-label="Remove ${escapeHtml(allergy)} allergy">×</button>
+    </span>`).join('');
+  const count = state.recipeFilters.allergies.length + state.recipeFilters.customAllergies.length;
   elements.allergyFilterCount.textContent = String(count);
   elements.allergyFilterCount.hidden = count === 0;
   elements.clearRecipeFilters.hidden = !recipeFiltersActive();
@@ -308,7 +315,7 @@ function loadRecipeFilters() {
   } catch {
     saved = {};
   }
-  state.recipeFilters = window.RecipeFilters?.sanitize(saved) || { diet: 'any', allergies: [] };
+  state.recipeFilters = window.RecipeFilters?.sanitize(saved) || { diet: 'any', allergies: [], customAllergies: [] };
   syncRecipeFilterControls();
 }
 
@@ -1305,7 +1312,7 @@ function clearUserData() {
   state.shopping = [];
   state.apiRecipes = [];
   state.household = null;
-  state.recipeFilters = { diet: 'any', allergies: [] };
+  state.recipeFilters = { diet: 'any', allergies: [], customAllergies: [] };
   syncRecipeFilterControls();
   render();
   renderShopping();
@@ -1904,8 +1911,40 @@ elements.allergyOptions.forEach((input) => input.addEventListener('change', () =
   renderRecipes();
 }));
 
+function addCustomAllergy() {
+  const value = elements.customAllergyInput.value.trim();
+  if (!value) return;
+  state.recipeFilters = window.RecipeFilters.sanitize({
+    ...state.recipeFilters,
+    customAllergies: [...state.recipeFilters.customAllergies, value]
+  });
+  elements.customAllergyInput.value = '';
+  saveRecipeFilters();
+  syncRecipeFilterControls();
+  renderRecipes();
+}
+
+elements.addCustomAllergy.addEventListener('click', addCustomAllergy);
+elements.customAllergyInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  addCustomAllergy();
+});
+
+elements.customAllergyList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-remove-custom-allergy]');
+  if (!button) return;
+  state.recipeFilters = window.RecipeFilters.sanitize({
+    ...state.recipeFilters,
+    customAllergies: state.recipeFilters.customAllergies.filter((allergy) => allergy !== button.dataset.removeCustomAllergy)
+  });
+  saveRecipeFilters();
+  syncRecipeFilterControls();
+  renderRecipes();
+});
+
 elements.clearRecipeFilters.addEventListener('click', () => {
-  state.recipeFilters = { diet: 'any', allergies: [] };
+  state.recipeFilters = { diet: 'any', allergies: [], customAllergies: [] };
   saveRecipeFilters();
   syncRecipeFilterControls();
   elements.allergyFilter.open = false;

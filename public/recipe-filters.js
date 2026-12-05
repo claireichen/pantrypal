@@ -1,7 +1,7 @@
 (function recipeFiltersModule(root) {
   'use strict';
 
-  const defaults = { diet: 'any', allergies: [] };
+  const defaults = { diet: 'any', allergies: [], customAllergies: [] };
   const supportedDiets = new Set(['any', 'vegetarian', 'vegan', 'pescatarian', 'gluten-free']);
   const supportedAllergies = new Set(['dairy', 'egg', 'peanut', 'tree-nut', 'shellfish', 'fish', 'soy', 'sesame', 'gluten']);
   const landMeat = ['beef', 'chicken', 'pork', 'ham', 'bacon', 'turkey', 'lamb', 'veal', 'venison', 'duck', 'goat', 'sausage', 'pepperoni', 'salami', 'prosciutto', 'gelatin', 'lard'];
@@ -59,13 +59,17 @@
   function sanitize(filters = {}) {
     const diet = supportedDiets.has(filters.diet) ? filters.diet : 'any';
     const allergies = [...new Set(Array.isArray(filters.allergies) ? filters.allergies.filter((value) => supportedAllergies.has(value)) : [])];
-    return { diet, allergies };
+    const customAllergies = [...new Set(Array.isArray(filters.customAllergies)
+      ? filters.customAllergies.map(normalize).filter((value) => value.length >= 2 && value.length <= 40).slice(0, 10)
+      : [])];
+    return { diet, allergies, customAllergies };
   }
 
   function matches(recipe, rawFilters = defaults) {
     const filters = sanitize(rawFilters);
     const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
     if (filters.allergies.some((allergy) => ingredients.some((ingredient) => hasAllergen(ingredient, allergy)))) return false;
+    if (filters.customAllergies.some((allergy) => ingredients.some((ingredient) => containsTerm(ingredient, allergy)))) return false;
     if (filters.diet === 'vegetarian' && ingredients.some((ingredient) => containsAny(ingredient, [...landMeat, ...fish, ...shellfish]))) return false;
     if (filters.diet === 'vegan' && ingredients.some((ingredient) => containsAny(ingredient, [...landMeat, ...fish, ...shellfish, ...egg, 'honey']) || isDairyIngredient(ingredient))) return false;
     if (filters.diet === 'pescatarian' && ingredients.some((ingredient) => containsAny(ingredient, landMeat))) return false;

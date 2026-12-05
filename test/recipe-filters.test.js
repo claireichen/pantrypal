@@ -27,5 +27,13 @@ test('gluten detection allows common gluten-free flours', () => {
 });
 
 test('filter values are restricted to supported options', () => {
-  assert.deepEqual(sanitize({ diet: 'invalid', allergies: ['dairy', 'dairy', 'unknown'] }), { diet: 'any', allergies: ['dairy'] });
+  assert.deepEqual(sanitize({ diet: 'invalid', allergies: ['dairy', 'dairy', 'unknown'] }), { diet: 'any', allergies: ['dairy'], customAllergies: [] });
+});
+
+test('custom allergies are normalized, persisted, and matched as ingredient terms', () => {
+  const filters = sanitize({ customAllergies: [' Mustard ', 'CELERY', 'mustard', 'x'] });
+  assert.deepEqual(filters.customAllergies, ['mustard', 'celery']);
+  assert.equal(matches(recipe('Dijon mustard', 'potatoes'), filters), false);
+  assert.equal(matches(recipe('mustard greens', 'potatoes'), filters), false);
+  assert.equal(matches(recipe('custard', 'potatoes'), filters), true);
 });
