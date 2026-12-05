@@ -8,8 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=household-sharing-2">
-    <script src="/app.js?v=household-sharing-2" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=receipt-scanner">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="/receipt-parser.js?v=receipt-scanner" defer></script>
+    <script src="/app.js?v=receipt-scanner" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -47,9 +49,14 @@
           <h1 id="page-title">Use what you have.<br><em>Waste less.</em></h1>
           <p class="hero-copy">Keep refrigerator, freezer, and pantry ingredients visible so nothing gets forgotten.</p>
         </div>
-        <button class="primary-button" id="open-form" type="button">
-          <span aria-hidden="true">＋</span> Add an item
-        </button>
+        <div class="hero-actions">
+          <button class="secondary-button receipt-button" id="open-receipt-scanner" type="button">
+            <span aria-hidden="true">▣</span> Scan receipt
+          </button>
+          <button class="primary-button" id="open-form" type="button">
+            <span aria-hidden="true">＋</span> Add an item
+          </button>
+        </div>
       </section>
 
       <nav class="app-tabs" role="tablist" aria-label="PantryPal features">
@@ -347,6 +354,56 @@
           <button class="primary-button save-button" type="submit">Save item</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="receipt-dialog" class="receipt-dialog">
+      <div class="receipt-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">RECEIPT SCANNER</p>
+            <h2>Add groceries faster</h2>
+            <p>Upload a clear receipt photo, then review every item before it is added.</p>
+          </div>
+          <button class="icon-button" id="close-receipt-scanner" type="button" aria-label="Close receipt scanner">×</button>
+        </div>
+
+        <section id="receipt-upload-step">
+          <label class="receipt-dropzone" for="receipt-image">
+            <span class="receipt-dropzone-icon" aria-hidden="true">▣</span>
+            <strong>Choose or photograph a receipt</strong>
+            <span>JPG, PNG, or WebP · up to 10 MB</span>
+            <input id="receipt-image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+          </label>
+          <div class="receipt-preview" id="receipt-preview" hidden>
+            <img id="receipt-preview-image" alt="Selected receipt preview">
+            <div><strong id="receipt-file-name"></strong><button class="text-button" id="change-receipt" type="button">Choose another</button></div>
+          </div>
+          <div class="receipt-progress" id="receipt-progress" role="status" aria-live="polite" hidden>
+            <div><span id="receipt-progress-label">Preparing scanner…</span><strong id="receipt-progress-value">0%</strong></div>
+            <progress id="receipt-progress-bar" max="100" value="0"></progress>
+            <small>Processing happens in your browser; the receipt image is not uploaded to PantryPal.</small>
+          </div>
+          <p id="receipt-error" class="auth-message" role="alert"></p>
+          <div class="form-actions">
+            <button class="secondary-button" id="cancel-receipt" type="button">Cancel</button>
+            <button class="primary-button" id="scan-receipt" type="button" disabled>Scan receipt</button>
+          </div>
+        </section>
+
+        <section id="receipt-review-step" hidden>
+          <div class="receipt-review-heading">
+            <div><p class="eyebrow">REVIEW ITEMS</p><h3>Check what the scanner found</h3></div>
+            <button class="text-button" id="rescan-receipt" type="button">Scan another receipt</button>
+          </div>
+          <p class="receipt-review-copy">Correct abbreviations, quantities, storage locations, or ingredient types before adding.</p>
+          <div class="receipt-items" id="receipt-items"></div>
+          <p id="receipt-review-empty" class="receipt-review-empty" hidden>No grocery items were found. Try a brighter, straighter photo or add items manually.</p>
+          <div class="form-actions">
+            <button class="secondary-button" id="receipt-back" type="button">Back</button>
+            <button class="primary-button" id="add-receipt-items" type="button">Add selected items</button>
+          </div>
+        </section>
+      </div>
     </dialog>
 
     <dialog id="delete-dialog" class="confirm-dialog">

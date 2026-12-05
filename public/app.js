@@ -16,6 +16,9 @@ const state = {
   authEnabled: false,
   authMode: 'signin',
   household: null,
+  receiptFile: null,
+  receiptPreviewUrl: '',
+  receiptItems: [],
   activeTab: ['inventory', 'insights', 'recipes', 'shopping'].includes(localStorage.getItem('pantrypal-active-tab'))
     ? localStorage.getItem('pantrypal-active-tab')
     : 'inventory',
@@ -47,6 +50,22 @@ const elements = {
   useExpirationSuggestion: document.querySelector('#use-expiration-suggestion'),
   notes: document.querySelector('#notes'),
   save: document.querySelector('.save-button'),
+  receiptDialog: document.querySelector('#receipt-dialog'),
+  receiptUploadStep: document.querySelector('#receipt-upload-step'),
+  receiptReviewStep: document.querySelector('#receipt-review-step'),
+  receiptImage: document.querySelector('#receipt-image'),
+  receiptPreview: document.querySelector('#receipt-preview'),
+  receiptPreviewImage: document.querySelector('#receipt-preview-image'),
+  receiptFileName: document.querySelector('#receipt-file-name'),
+  receiptProgress: document.querySelector('#receipt-progress'),
+  receiptProgressLabel: document.querySelector('#receipt-progress-label'),
+  receiptProgressValue: document.querySelector('#receipt-progress-value'),
+  receiptProgressBar: document.querySelector('#receipt-progress-bar'),
+  receiptError: document.querySelector('#receipt-error'),
+  scanReceipt: document.querySelector('#scan-receipt'),
+  receiptItems: document.querySelector('#receipt-items'),
+  receiptReviewEmpty: document.querySelector('#receipt-review-empty'),
+  addReceiptItems: document.querySelector('#add-receipt-items'),
   deleteName: document.querySelector('#delete-name'),
   recipeDialog: document.querySelector('#recipe-dialog'),
   recipeForm: document.querySelector('#recipe-form'),
@@ -271,6 +290,73 @@ function inferCategory(name) {
 
 function itemCategory(item) {
   return categoryDetails[item.category] ? item.category : inferCategory(item.name);
+}
+
+function defaultReceiptLocation(category) {
+  return ['vegetables', 'fruit', 'meat', 'seafood', 'dairy'].includes(category) ? 'refrigerator' : 'pantry';
+}
+
+function receiptSelectOptions(details, selected) {
+  return Object.entries(details).map(([value, detail]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${escapeHtml(detail.label)}</option>`).join('');
+}
+
+function resetReceiptScanner() {
+  if (state.receiptPreviewUrl) URL.revokeObjectURL(state.receiptPreviewUrl);
+  state.receiptFile = null;
+  state.receiptPreviewUrl = '';
+  state.receiptItems = [];
+  elements.receiptImage.value = '';
+  elements.receiptPreview.hidden = true;
+  elements.receiptProgress.hidden = true;
+  elements.receiptUploadStep.hidden = false;
+  elements.receiptReviewStep.hidden = true;
+  elements.receiptError.textContent = '';
+  elements.receiptProgressBar.value = 0;
+  elements.receiptProgressValue.textContent = '0%';
+  elements.scanReceipt.disabled = true;
+  elements.scanReceipt.textContent = 'Scan receipt';
+}
+
+function closeReceiptScanner() {
+  elements.receiptDialog.close();
+  resetReceiptScanner();
+}
+
+function setReceiptProgress(status, progress = 0) {
+  const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
+  const labels = {
+    'loading tesseract core': 'Loading scanner…',
+    'initializing tesseract': 'Starting text recognition…',
+    'loading language traineddata': 'Loading English recognition…',
+    'initializing api': 'Preparing receipt…',
+    'recognizing text': 'Reading receipt items…'
+  };
+  elements.receiptProgressLabel.textContent = labels[status] || 'Reading receipt…';
+  elements.receiptProgressBar.value = percent;
+  elements.receiptProgressValue.textContent = `${percent}%`;
+}
+
+function renderReceiptItems() {
+  elements.receiptItems.innerHTML = state.receiptItems.map((item, index) => {
+    const category = inferCategory(item.name);
+    const location = defaultReceiptLocation(category);
+    return `<div class="receipt-item" data-receipt-row="${index}">
+      <input type="checkbox" checked aria-label="Add ${escapeHtml(item.name)}">
+      <label><span>Item</span><input data-receipt-name maxlength="80" value="${escapeHtml(item.name)}"></label>
+      <label><span>Qty</span><input data-receipt-quantity type="number" min="0.01" max="100000" step="0.01" value="${item.quantity}"></label>
+      <label><span>Stored in</span><select data-receipt-location>${receiptSelectOptions(locationDetails, location)}</select></label>
+      <label><span>Type</span><select data-receipt-category>${receiptSelectOptions(categoryDetails, category)}</select></label>
+    </div>`;
+  }).join('');
+  elements.receiptReviewEmpty.hidden = state.receiptItems.length > 0;
+  elements.addReceiptItems.disabled = state.receiptItems.length === 0;
+}
+
+function showReceiptReview(items) {
+  state.receiptItems = items;
+  renderReceiptItems();
+  elements.receiptUploadStep.hidden = true;
+  elements.receiptReviewStep.hidden = false;
 }
 
 function isLowStock(item) {
@@ -1166,6 +1252,104 @@ document.querySelector('#open-form').addEventListener('click', () => {
 document.querySelector('#empty-add').addEventListener('click', () => openForm());
 document.querySelector('#close-form').addEventListener('click', closeForm);
 document.querySelector('#cancel-form').addEventListener('click', closeForm);
+
+document.querySelector('#open-receipt-scanner').addEventListener('click', () => {
+  selectAppTab('inventory');
+  resetReceiptScanner();
+  elements.receiptDialog.showModal();
+});
+document.querySelector('#close-receipt-scanner').addEventListener('click', closeReceiptScanner);
+document.querySelector('#cancel-receipt').addEventListener('click', closeReceiptScanner);
+elements.receiptDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeReceiptScanner();
+});
+document.querySelector('#change-receipt').addEventListener('click', () => elements.receiptImage.click());
+document.querySelector('#rescan-receipt').addEventListener('click', resetReceiptScanner);
+document.querySelector('#receipt-back').addEventListener('click', () => {
+  elements.receiptReviewStep.hidden = true;
+  elements.receiptUploadStep.hidden = false;
+});
+
+elements.receiptImage.addEventListener('change', () => {
+  const file = elements.receiptImage.files?.[0];
+  elements.receiptError.textContent = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    elements.receiptError.textContent = 'Choose a JPG, PNG, or WebP image smaller than 10 MB.';
+    elements.receiptImage.value = '';
+    return;
+  }
+  if (state.receiptPreviewUrl) URL.revokeObjectURL(state.receiptPreviewUrl);
+  state.receiptFile = file;
+  state.receiptPreviewUrl = URL.createObjectURL(file);
+  elements.receiptPreviewImage.src = state.receiptPreviewUrl;
+  elements.receiptFileName.textContent = file.name;
+  elements.receiptPreview.hidden = false;
+  elements.scanReceipt.disabled = false;
+});
+
+elements.scanReceipt.addEventListener('click', async () => {
+  if (!state.receiptFile) return;
+  if (!window.Tesseract?.createWorker || !window.ReceiptParser?.parseReceiptText) {
+    elements.receiptError.textContent = 'The scanner could not load. Check your connection and try again.';
+    return;
+  }
+  elements.scanReceipt.disabled = true;
+  elements.scanReceipt.textContent = 'Scanning…';
+  elements.receiptProgress.hidden = false;
+  elements.receiptError.textContent = '';
+  let worker;
+  try {
+    worker = await window.Tesseract.createWorker('eng', 1, {
+      logger: (message) => setReceiptProgress(message.status, message.progress || 0)
+    });
+    const result = await worker.recognize(state.receiptFile);
+    setReceiptProgress('recognizing text', 1);
+    showReceiptReview(window.ReceiptParser.parseReceiptText(result.data.text));
+  } catch (error) {
+    console.error(error);
+    elements.receiptError.textContent = 'The receipt could not be read. Try a brighter, straighter photo.';
+  } finally {
+    if (worker) await worker.terminate().catch(() => {});
+    elements.scanReceipt.disabled = false;
+    elements.scanReceipt.textContent = 'Scan receipt';
+  }
+});
+
+elements.addReceiptItems.addEventListener('click', async () => {
+  const selected = [...elements.receiptItems.querySelectorAll('[data-receipt-row]')].filter((row) => row.querySelector('input[type="checkbox"]').checked).map((row) => ({
+    name: row.querySelector('[data-receipt-name]').value.trim(),
+    quantity: row.querySelector('[data-receipt-quantity]').value,
+    location: row.querySelector('[data-receipt-location]').value,
+    category: row.querySelector('[data-receipt-category]').value
+  })).filter((item) => item.name && Number(item.quantity) > 0);
+  if (!selected.length) {
+    elements.receiptReviewEmpty.hidden = false;
+    elements.receiptReviewEmpty.textContent = 'Select at least one valid grocery item to add.';
+    return;
+  }
+  elements.addReceiptItems.disabled = true;
+  elements.addReceiptItems.textContent = `Adding ${selected.length}…`;
+  try {
+    for (const item of selected) {
+      await request('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...item, unit: 'item', expirationDate: null, notes: 'Added from receipt scan' })
+      });
+    }
+    closeReceiptScanner();
+    await loadItems();
+    showMessage(`${selected.length} receipt ${selected.length === 1 ? 'item' : 'items'} added to inventory.`, 'success');
+  } catch (error) {
+    elements.receiptReviewEmpty.hidden = false;
+    elements.receiptReviewEmpty.textContent = error.message;
+  } finally {
+    elements.addReceiptItems.disabled = false;
+    elements.addReceiptItems.textContent = 'Add selected items';
+  }
+});
 
 document.querySelectorAll('.filter').forEach((button) => {
   button.addEventListener('click', () => {
