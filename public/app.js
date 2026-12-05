@@ -306,17 +306,72 @@ function updateDuplicateWarning() {
   return duplicate;
 }
 
+const ingredientVisuals = [
+  [['baby spinach', 'spinach', 'kale', 'lettuce', 'cabbage'], '🥬', 'leafy-greens'],
+  [['rice'], '🍚', 'rice'],
+  [['pasta', 'spaghetti', 'noodle', 'macaroni'], '🍝', 'pasta'],
+  [['banana'], '🍌', 'banana'],
+  [['egg'], '🥚', 'eggs'],
+  [['yogurt'], '🥣', 'yogurt'],
+  [['milk'], '🥛', 'milk'],
+  [['cheese'], '🧀', 'cheese'],
+  [['carrot'], '🥕', 'carrots'],
+  [['onion'], '🧅', 'onion'],
+  [['garlic'], '🧄', 'garlic'],
+  [['tortilla', 'flatbread', 'pita'], '🫓', 'flatbread'],
+  [['salsa', 'tomato'], '🍅', 'tomato'],
+  [['black bean', 'kidney bean', 'bean', 'lentil', 'chickpea'], '🫘', 'beans'],
+  [['pea'], '🫛', 'peas'],
+  [['frozen fruit', 'berry', 'berries', 'strawberry', 'raspberry'], '🍓', 'berries'],
+  [['apple'], '🍎', 'apple'],
+  [['orange', 'tangerine'], '🍊', 'orange'],
+  [['lemon', 'lime'], '🍋', 'citrus'],
+  [['avocado'], '🥑', 'avocado'],
+  [['potato'], '🥔', 'potato'],
+  [['broccoli'], '🥦', 'broccoli'],
+  [['pepper'], '🫑', 'pepper'],
+  [['corn'], '🌽', 'corn'],
+  [['mushroom'], '🍄', 'mushroom'],
+  [['cucumber', 'pickle'], '🥒', 'cucumber'],
+  [['chicken', 'turkey'], '🍗', 'poultry'],
+  [['beef', 'steak', 'pork', 'lamb'], '🥩', 'meat'],
+  [['bacon'], '🥓', 'bacon'],
+  [['shrimp', 'prawn'], '🍤', 'shrimp'],
+  [['fish', 'salmon', 'tuna', 'cod', 'tilapia'], '🐟', 'fish'],
+  [['bread', 'bagel', 'bun'], '🍞', 'bread'],
+  [['oat', 'flour', 'quinoa'], '🌾', 'grain'],
+  [['cereal', 'granola'], '🥣', 'cereal'],
+  [['cookie'], '🍪', 'cookie'],
+  [['cracker', 'chip'], '🥨', 'snack'],
+  [['chocolate'], '🍫', 'chocolate'],
+  [['coffee'], '☕', 'coffee'],
+  [['tea'], '🍵', 'tea'],
+  [['juice'], '🧃', 'juice'],
+  [['water'], '💧', 'water']
+];
+
+function ingredientVisual(item) {
+  const name = normalized(item.name);
+  const match = ingredientVisuals.find(([keywords]) => keywords.some((keyword) => {
+    const phrase = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^| )${phrase}s?(?: |$)`).test(name);
+  }));
+  if (match) return { emoji: match[1], key: match[2] };
+  const category = itemCategory(item);
+  return {
+    emoji: { vegetables: '🥬', fruit: '🍎', meat: '🥩', seafood: '🐟', dairy: '🥛', grains: '🍞', 'pantry-staples': '🥫', snacks: '🍿', beverages: '🥤', other: '🍽️' }[category],
+    key: category
+  };
+}
+
 function ingredientArtwork(item) {
   const category = itemCategory(item);
-  const emoji = {
-    vegetables: '🥬', fruit: '🍎', meat: '🥩', seafood: '🐟', dairy: '🥛', grains: '🍞',
-    'pantry-staples': '🥫', snacks: '🍿', beverages: '🥤', other: '🍽️'
-  }[category];
-  return `<div class="ingredient-image ingredient-image-${category}" role="img" aria-label="${escapeHtml(item.name)} illustration">
+  const visual = ingredientVisual(item);
+  return `<div class="ingredient-image ingredient-image-${category}" data-ingredient-visual="${visual.key}" role="img" aria-label="${escapeHtml(item.name)} illustration">
     <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
       <circle cx="70" cy="22" r="22"></circle>
       <path d="M12 75c16-24 34-32 70-25v34H12z"></path>
-      <text x="48" y="59" text-anchor="middle">${emoji}</text>
+      <text x="48" y="59" text-anchor="middle">${visual.emoji}</text>
     </svg>
   </div>`;
 }
