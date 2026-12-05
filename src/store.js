@@ -336,10 +336,10 @@ function createSupabaseStore(url, serviceRoleKey) {
         body: JSON.stringify({ household_id: householdId, user_id: userId, email, role: 'owner' })
       });
       membership = { household_id: households[0].id, role: 'owner' };
-      await Promise.all(['items', 'custom_recipes', 'shopping_items'].map((table) => request(table, `?user_id=eq.${userId}&household_id=is.null`, {
-        method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ household_id: householdId })
-      })));
     }
+    await Promise.all(['items', 'custom_recipes', 'shopping_items'].map((table) => request(table, `?user_id=eq.${userId}&household_id=is.null`, {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ household_id: membership.household_id })
+    })));
     return membership;
   }
 
